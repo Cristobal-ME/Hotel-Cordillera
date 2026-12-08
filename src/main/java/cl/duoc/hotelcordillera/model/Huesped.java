@@ -4,6 +4,7 @@ public class Huesped {
     // ===============================================
     // ATRIBUTOS
     // ===============================================
+    private int id;
     private String rut;
     private String nombre;
     private String telefono;
@@ -26,6 +27,7 @@ public class Huesped {
     public String getNombre() {return nombre;}
     public String getTelefono() {return telefono;}
     public String getCorreo() {return correo;}
+    public int getId() {return id;}
 
     // ===============================================
     // SETTER
@@ -54,4 +56,5 @@ public class Huesped {
         }
         this.correo = correo;
     }
+    public void setId(int id) {this.id = id;}
 }

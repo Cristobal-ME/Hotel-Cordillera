@@ -7,6 +7,8 @@ public abstract class Reserva {
     // ===============================================
     // ATRIBUTOS
     // ===============================================
+    private int id;
+    private Huesped huesped;
     private String codigo;
     private LocalDate fechaIngreso;
     private LocalDate fechaSalida;
@@ -17,9 +19,10 @@ public abstract class Reserva {
     // ===============================================
     // CONSTRUCTORES
     // ===============================================
-    public Reserva (String codigo, LocalDate fechaIngreso, LocalDate fechaSalida,
+    public Reserva (String codigo, Huesped huesped, LocalDate fechaIngreso, LocalDate fechaSalida,
                     int cantidadHuesped, int numeroHabitacion, int cantidadCamas) {
         setCodigo(codigo);
+        this.huesped = huesped;
         setFechaIngreso(fechaIngreso);
         setFechaSalida(fechaSalida);
         setCantidadHuesped(cantidadHuesped);
