@@ -14,10 +14,12 @@
 <?import javafx.scene.text.Font?>
 
 
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="cl.duoc.hotelcordillera.controller.ReservaController"
-      prefWidth="800.0" prefHeight="500.0" spacing="10">
+      prefWidth="1115.0" prefHeight="500.0" spacing="10">
 
     <padding>
         <Insets top="20" right="20" bottom="20" left="20"/>
@@ -37,66 +39,82 @@
 
     <HBox spacing="15.0">
 
-        <VBox spacing="12.0" HBox.hgrow="ALWAYS">
+        <VBox spacing="12.0">
 
+            <TitledPane text="Datos del huésped" collapsible="false" prefHeight="200">
 
-            <TitledPane text="Datos del huésped" collapsible="false">
+              <VBox spacing="10.0">
 
-                <GridPane hgap="15.0" vgap="12.0">
+                  <GridPane hgap="15.0" vgap="6.0">
 
-                    <Label text="RUT:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                      <Label text="RUT:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                    <TextField fx:id="txtRut" promptText="Ingrese RUT" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                      <TextField fx:id="txtRut" promptText="Ingrese RUT" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
 
-                    <Label text="Nombre:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                      <Label text="Nombre:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
-                    <TextField fx:id="txtNombre" promptText="Ingrese nombre" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                      <TextField fx:id="txtNombre" promptText="Ingrese nombre" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
 
-                    <Label text="Teléfono:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                  </GridPane>
+                  <GridPane hgap="15.0" vgap="6.0">
 
-                    <TextField fx:id="txtTelefono" promptText="Ingrese teléfono" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                      <Label text="Teléfono:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                    <Label text="Correo:" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                      <TextField fx:id="txtTelefono" promptText="Ingrese teléfono" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
 
-                    <TextField fx:id="txtCorreo" promptText="Ingrese correo" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                      <Label text="Correo:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
-                </GridPane>
+                      <TextField fx:id="txtCorreo" promptText="Ingrese correo" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                  </GridPane>
+
+              </VBox>
+
             </TitledPane>
 
             <TitledPane fx:id="tpReserva" text="Datos de la reserva" collapsible="false">
 
-                <GridPane hgap="15.0" vgap="12.0">
+               <VBox spacing="10.0">
 
-                    <Label text="Tipo de reserva:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                   <GridPane hgap="15.0" vgap="6.0">
 
-                    <ComboBox fx:id="cmbTipoReserva" promptText="Seleccione tipo" maxWidth="Infinity"
-                              GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+                       <Label text="Tipo de reserva:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                    <Label text="Código:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                       <ComboBox fx:id="cmbTipoReserva" promptText="Seleccione tipo" maxWidth="Infinity"
+                                 GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
-                    <TextField fx:id="txtCodigo" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                   </GridPane>
 
-                    <Label text="Fecha de ingreso:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                   <GridPane hgap="15.0" vgap="6.0">
 
-                    <DatePicker fx:id="dtFechaIngreso" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                       <Label text="Código:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                    <Label text="Fecha de salida:" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
+                       <TextField fx:id="txtCodigo" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
 
-                    <DatePicker fx:id="dtFechaSalida" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                       <Label text="Fecha de ingreso:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
-                    <Label text="Cantidad de huéspedes:" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
+                       <DatePicker fx:id="dtFechaIngreso" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
 
-                    <TextField fx:id="txtCantidadHuespedes" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                       <Label text="Fecha de salida:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
 
-                    <Label text="Número de habitación:" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+                       <DatePicker fx:id="dtFechaSalida" maxWidth="Infinity" GridPane.columnIndex="0" GridPane.rowIndex="3"/>
 
-                    <TextField fx:id="txtNumeroHabitacion" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+                       <Label text="Cantidad de huéspedes:" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
 
-                    <Label text="Cantidad de camas:" GridPane.columnIndex="0" GridPane.rowIndex="6"/>
+                       <TextField fx:id="txtCantidadHuespedes" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
 
-                    <TextField fx:id="txtCantidadCamas" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+                       <Label text="Número de habitación:" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
 
-                </GridPane>
+                       <TextField fx:id="txtNumeroHabitacion" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+
+                       <Label text="Cantidad de camas:" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+
+                       <TextField fx:id="txtCantidadCamas" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+
+                   </GridPane>
+
+               </VBox>
+
             </TitledPane>
 
             <TitledPane fx:id="tpReservaIndividual" text="Datos de reserva individual" collapsible="false">
@@ -109,6 +127,7 @@
                               GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
                 </GridPane>
+
             </TitledPane>
 
             <TitledPane fx:id="tpReservaFamiliar" text="Datos de reserva familiar" collapsible="false">
@@ -118,23 +137,41 @@
                     <CheckBox fx:id="chkCamaAdicional" text="Cama adicional" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
                 </GridPane>
+
             </TitledPane>
 
-            <HBox spacing="15.0">
+            <HBox spacing="15.0" fx:id="seccionBotones">
 
-                <Button text="Registrar" prefWidth="120.0"/>
+                <Button text="Registrar" prefWidth="120.0" onAction="#onRegistrar"/>
 
-                <Button text="Editar" prefWidth="120.0"/>
+                <Button text="Editar" prefWidth="120.0" onAction="#onEditar"/>
 
-                <Button text="Eliminar" prefWidth="120.0"/>
+                <Button text="Eliminar" prefWidth="120.0" onAction="#onEliminar"/>
 
             </HBox>
 
         </VBox>
 
-    </HBox>
+        <VBox>
 
-    <HBox prefHeight="100.0" spacing="10.0">
+            <TableView fx:id="tableViewReserva">
+
+                <columns>
+
+                    <TableColumn text="ID" fx:id="colId"/>
+                    <TableColumn text="Codigo" fx:id="colCodigo"/>
+                    <TableColumn text="Tipo" fx:id="colTipo"/>
+                    <TableColumn text="Nombre" fx:id="colNombre"/>
+                    <TableColumn text="Ingreso" fx:id="colIngreso"/>
+                    <TableColumn text="Salida" fx:id="colSalida"/>
+                    <TableColumn text="N° Habitacion" fx:id="colNhabitacion" prefWidth="100"/>
+                    <TableColumn text="N° Huespedes" fx:id="colNhuespedes" prefWidth="100"/>
+
+                </columns>
+
+            </TableView>
+
+        </VBox>
 
     </HBox>
 
