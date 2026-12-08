@@ -14,9 +14,9 @@ public class ReservaIndividual extends Reserva{
     // ===============================================
     // CONSTRUCTOR
     // ===============================================
-    public ReservaIndividual(String codigo, LocalDate fechaIngreso, LocalDate fechaSalida,
+    public ReservaIndividual(String codigo, Huesped huesped, LocalDate fechaIngreso, LocalDate fechaSalida,
                              int cantidadHuesped, int numeroHabitacion, int cantidadCamas, TipoCama tipoCama) {
-        super(codigo, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
+        super(codigo, huesped, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
         setTipoCama(tipoCama);
     }
 

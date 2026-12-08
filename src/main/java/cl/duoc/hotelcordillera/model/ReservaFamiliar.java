@@ -14,9 +14,9 @@ public class ReservaFamiliar extends Reserva implements Ampliable{
     // ===============================================
     // CONSTRUCTOR
     // ===============================================
-    public ReservaFamiliar (String codigo, LocalDate fechaIngreso, LocalDate fechaSalida,
+    public ReservaFamiliar (String codigo, Huesped huesped, LocalDate fechaIngreso, LocalDate fechaSalida,
                             int cantidadHuesped, int numeroHabitacion, int cantidadCamas, boolean camaAdicional) {
-        super(codigo, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
+        super(codigo, huesped, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
         this.camaAdicional = camaAdicional;
     }
 

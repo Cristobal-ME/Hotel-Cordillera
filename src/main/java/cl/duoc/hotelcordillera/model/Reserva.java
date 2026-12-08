@@ -39,6 +39,8 @@ public abstract class Reserva {
     public int getCantidadHuesped() {return cantidadHuesped;}
     public int getNumeroHabitacion() {return numeroHabitacion;}
     public int getCantidadCamas() {return cantidadCamas;}
+    public Huesped getHuesped() {return huesped;}
+    public int getId() {return id;}
 
     // ===============================================
     // SETTERS
@@ -79,6 +81,8 @@ public abstract class Reserva {
         }
         this.cantidadCamas = cantidadCamas;
     }
+    public void setId(int id) {this.id = id;}
+    public void setHuesped(Huesped huesped) {this.huesped = huesped;}
     // ===============================================
     // MÉTODOS PARA IMPLEMENTAR
     // ===============================================
