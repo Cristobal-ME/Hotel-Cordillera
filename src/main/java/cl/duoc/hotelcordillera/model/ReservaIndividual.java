@@ -9,13 +9,13 @@ public class ReservaIndividual extends Reserva{
     public static final String TIPO = "Individual";
     public static final double COSTO_BASE = 45000;
 
-    private String tipoCama;
+    private TipoCama tipoCama;
 
     // ===============================================
     // CONSTRUCTOR
     // ===============================================
     public ReservaIndividual(String codigo, LocalDate fechaIngreso, LocalDate fechaSalida,
-                             int cantidadHuesped, int numeroHabitacion, int cantidadCamas, String tipoCama) {
+                             int cantidadHuesped, int numeroHabitacion, int cantidadCamas, TipoCama tipoCama) {
         super(codigo, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
         setTipoCama(tipoCama);
     }
@@ -23,16 +23,16 @@ public class ReservaIndividual extends Reserva{
     // ===============================================
     // GETTERS
     // ===============================================
-    public String getTipoCama() {return tipoCama;}
+    public TipoCama getTipoCama() {return tipoCama;}
     @Override
     public String getTipo() {return TIPO;}
 
     // ===============================================
     // SETTERS
     // ===============================================
-    public void setTipoCama(String tipoCama) {
-        if (tipoCama == null || tipoCama.trim().isEmpty()) {
-            throw new IllegalArgumentException("Se debe ingresar un tipo de cama: 'Individual' o 'Matrimonial'");
+    public void setTipoCama(TipoCama tipoCama) {
+        if (tipoCama == null ) {
+            throw new IllegalArgumentException("Se debe ingresar un tipo de cama");
         }
         this.tipoCama = tipoCama;
     }
@@ -57,7 +57,7 @@ public class ReservaIndividual extends Reserva{
     public double calcularCostoReserva() {
         int noches = this.cantidadNoches();
         double costo = COSTO_BASE * noches;
-        if (this.getTipoCama().equals("Matrimonial")) {
+        if (this.getTipoCama().name().equals("MATRIMONIAL")) {
             costo += (10000 * noches);
         }
         return costo;
