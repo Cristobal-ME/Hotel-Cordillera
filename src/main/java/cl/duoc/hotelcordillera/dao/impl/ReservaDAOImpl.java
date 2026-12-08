@@ -1,0 +1,156 @@
+package cl.duoc.hotelcordillera.dao.impl;
+
+import cl.duoc.hotelcordillera.dao.PersistenciaException;
+import cl.duoc.hotelcordillera.dao.ReservaDAO;
+import cl.duoc.hotelcordillera.database.ConexionBD;
+import cl.duoc.hotelcordillera.model.*;
+
+import java.sql.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ReservaDAOImpl implements ReservaDAO {
+    // =============================================
+    // CONEXION CON DAO HUESPED
+    // =============================================
+    private final HuespedDAOImpl huespedDAO;
+    public ReservaDAOImpl(HuespedDAOImpl huespedDAO) {
+        this.huespedDAO = huespedDAO;
+    }
+    // =============================================
+    // INSTRUCCIONES SQL
+    // =============================================
+    private static final String SQL_OBTENER_TODOS =
+            "SELECT r.id, h.id_huesped, t.descripcion, r.codigo, r.fecha_ingreso, r.fecha_salida, "
+            +"r.cantidad_huesped, r.nro_habitacion, r.cantidad_camas, r.tipo_cama, r.cama_adicional "
+            +"FROM reserva r JOIN tipo_reserva t ON t.id_tipo = r.id_tipo "
+            +"INNER JOIN huesped h ON h.id_huesped = r.id_huesped "
+            +"ORDER BY r.id";
+    private static final String SQL_INSERTAR_RESERVA =
+            "INSERT INTO reserva (id_tipo, id_huesped, codigo, fecha_ingreso, fecha_salida, "
+            +"cantidad_huesped, nro_habitacion, cantidad_camas, tipo_cama, cama_adicional) "
+            +"VALUES ((SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String SQL_ACTUALIZAR_RESERVA =
+            "UPDATE reserva SET codigo = ?, fecha_ingreso = ?, fecha_salida = ?, "
+            +"cantidad_huesped = ?, nro_habitacion = ?, cantidad_camas = ?, "
+            +"tipo_cama = ?, cama_adicional = ? "
+            +"WHERE id = ?";
+    private static final String SQL_ELIMINAR_RESERVA =
+            "DELETE FROM reserva WHERE id = ?";
+    // =============================================
+    // MÉTODOS
+    // =============================================
+    // Metodo de conexion
+    private Connection conectar(){
+        try {
+            return ConexionBD.getConnection();
+        } catch (SQLException e) {
+            throw new PersistenciaException("No fue posible conectarse a la base de datos", e);
+        }
+    }
+    // Metodo de obtención
+    @Override
+    public List<Reserva> obtenerReservas() throws PersistenciaException {
+        List<Reserva> reservas = new ArrayList<>();
+        try (Connection conn = conectar();
+             PreparedStatement ps = conn.prepareStatement(SQL_OBTENER_TODOS);
+             ResultSet rs = ps.executeQuery();) {
+            while (rs.next()) {
+                Huesped huesped = huespedDAO.obtenerPorID(rs.getInt("id_huesped"));
+                String tipo = rs.getString("descripcion");
+                String codigo = rs.getString("codigo");
+                LocalDate fechaIngreso = rs.getDate("fecha_ingreso").toLocalDate();
+                LocalDate fechaSalida = rs.getDate("fecha_salida").toLocalDate();
+                int cantidadHuesped = rs.getInt("cantidad_huesped");
+                int nroHabitacion = rs.getInt("nro_habitacion");
+                int cantidadCamas = rs.getInt("cantidad_camas");
+                Reserva reserva;
+                if (ReservaIndividual.TIPO.equals(tipo)) {
+                    TipoCama tipoCama = TipoCama.valueOf(rs.getString("tipo_cama"));
+                    reserva = new ReservaIndividual(codigo, huesped, fechaIngreso, fechaSalida,
+                            cantidadHuesped, nroHabitacion, cantidadCamas, tipoCama);
+                } else if (ReservaFamiliar.TIPO.equals(tipo)) {
+                    reserva = new ReservaFamiliar(codigo, huesped, fechaIngreso, fechaSalida,
+                            cantidadHuesped, nroHabitacion, cantidadCamas, rs.getBoolean("cama_adicional"));
+                } else {
+                    throw new PersistenciaException("Tipo de reserva no identificada");
+                }
+                reserva.setId(rs.getInt("id"));
+                reservas.add(reserva);
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("No fue posible obtener las reservas de la bases de datos", e);
+        }
+        return reservas;
+    }
+
+    //Metodo de insercion
+    @Override
+    public void insertarReserva(Reserva reserva) throws PersistenciaException {
+        try (Connection conn = conectar();
+        PreparedStatement ps = conn.prepareStatement(SQL_INSERTAR_RESERVA)) {
+            ps.setString(1, reserva.getTipo());
+            ps.setInt(2, reserva.getHuesped().getId());
+            ps.setString(3, reserva.getCodigo());
+            ps.setDate(4, java.sql.Date.valueOf(reserva.getFechaIngreso()));
+            ps.setDate(5, java.sql.Date.valueOf(reserva.getFechaSalida()));
+            ps.setInt(6, reserva.getCantidadHuesped());
+            ps.setInt(7, reserva.getNumeroHabitacion());
+            ps.setInt(8, reserva.getCantidadCamas());
+            asignarDatosReserva(ps, 9, reserva);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenciaException("No fue posible insertar la reserva en la base de datos", e);
+        }
+    }
+
+    //Metodo de actualizacion
+    @Override
+    public void actualizarReserva(Reserva reserva) throws PersistenciaException {
+        int filasModificadas;
+        try (Connection conn = conectar();
+        PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_RESERVA)) {
+            ps.setString(1, reserva.getCodigo());
+            ps.setDate(2, java.sql.Date.valueOf(reserva.getFechaIngreso()));
+            ps.setDate(3, java.sql.Date.valueOf(reserva.getFechaSalida()));
+            ps.setInt(4, reserva.getCantidadHuesped());
+            ps.setInt(5, reserva.getNumeroHabitacion());
+            ps.setInt(6, reserva.getCantidadCamas());
+            asignarDatosReserva(ps, 7, reserva);
+            ps.setInt(9, reserva.getId());
+            filasModificadas = ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenciaException("No fue posible modificar la reserva", e);
+        }
+        if (filasModificadas == 0) {
+            throw new PersistenciaException("No fue posible modificar la reserva: No existe en la base de datos");
+        }
+    }
+
+    // Metodo de eliminacion
+    @Override
+    public void eliminarReserva(int id) throws PersistenciaException {
+        int filasEliminadas;
+        try (Connection conn = conectar();
+        PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_RESERVA)) {
+            ps.setInt(1, id);
+            filasEliminadas = ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new PersistenciaException("No fue posible eliminar la reserva", e);
+        }
+        if (filasEliminadas == 0) {
+            throw new PersistenciaException("No fue posible eliminar la reserva: No existe en la base de datos");
+        }
+    }
+    // Metodo Auxiliar
+    private void asignarDatosReserva(PreparedStatement ps, int posicion, Reserva reserva) throws SQLException{
+        if (reserva instanceof ReservaIndividual reservaI) {
+            ps.setString(posicion, reservaI.getTipoCama().name());
+            ps.setNull(posicion + 1, Types.NULL);
+        } else if (reserva instanceof ReservaFamiliar reservaF) {
+            ps.setNull(posicion, Types.NULL);
+            ps.setBoolean(posicion + 1, reservaF.isCamaAdicional());
+        }
+    }
+}

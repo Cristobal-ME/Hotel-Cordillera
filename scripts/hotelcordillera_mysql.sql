@@ -1,6 +1,6 @@
-DROP DATABASE IF EXISTS hotelcordillera;
-CREATE DATABASE hotelcordillera CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
-USE hotelcordillera;
+DROP DATABASE IF EXISTS hotel_cordillera;
+CREATE DATABASE hotel_cordillera CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
+USE hotel_cordillera;
 
 -- Tipos de reserva asignados
 CREATE TABLE tipo_reserva (

@@ -5,9 +5,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class ConexionBD {
-    private static final String URL = "";
-    private static final String USER = "";
-    private static final String PASSWORD = "";
+    private static final String URL = "jdbc:mysql://localhost:3306";
+    private static final String USER = "hotel_app";
+    private static final String PASSWORD = "Hotel123";
 
     /** @return Conexion con la base de datos
      * @throws SQLException Si no es posible conectarse*/

@@ -12,7 +12,7 @@ public interface HuespedDAO {
      * @throws PersistenciaException Si no es posible obtener los
      * huespedes registrados
      */
-    List<Huesped> obtenerHuespedes() throws PersistenciaException;
+    Huesped obtenerPorID(int id) throws PersistenciaException;
 
     /**
      * Guarda un huesped, obteniendo sus atributos y insertandolo
@@ -28,7 +28,7 @@ public interface HuespedDAO {
      * @throws PersistenciaException Si no es posible actualizar
      * los datos del huesped en la base de datos
      */
-    void actualizarHuesped(Huesped huesped) throws PersistenciaException;
+    void actualizarDatosHuesped(Huesped huesped) throws PersistenciaException;
 
     /**
      * Elimina un huesped, mediante su id asociado
