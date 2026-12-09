@@ -4,6 +4,7 @@ import cl.duoc.hotelcordillera.dao.HuespedDAO;
 import cl.duoc.hotelcordillera.dao.PersistenciaException;
 import cl.duoc.hotelcordillera.database.ConexionBD;
 import cl.duoc.hotelcordillera.model.Huesped;
+import cl.duoc.hotelcordillera.model.Reserva;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -64,14 +65,20 @@ public class HuespedDAOImpl implements HuespedDAO {
     }
 
     @Override
-    public void insertarHuesped(Huesped huesped) throws PersistenciaException {
-        try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_INSERTAR_HUESPED)) {
+    public int insertarHuesped(Huesped huesped, Connection conexion) throws PersistenciaException {
+        try (PreparedStatement ps = conexion.prepareStatement(SQL_INSERTAR_HUESPED, PreparedStatement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, huesped.getRut());
             ps.setString(2, huesped.getNombre());
             ps.setString(3, huesped.getTelefono());
             ps.setString(4, huesped.getCorreo());
             ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                } else {
+                    throw new PersistenciaException("No se pudo recuperar el ID asociado al huésped");
+                }
+            }
         } catch (SQLException e) {
             throw new PersistenciaException("No fue posible insertar el huesped en la base de datos", e);
         }
