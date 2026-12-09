@@ -25,12 +25,13 @@ CREATE TABLE reserva (
         id_tipo INT NOT NULL,
         id_huesped INT NOT NULL,
         codigo VARCHAR(11) UNIQUE NOT NULL,
+        estado ENUM('SOLICITADA', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA') NOT NULL DEFAULT 'SOLICITADA',
         fecha_ingreso DATE NOT NULL,
         fecha_salida DATE NOT NULL,
         cantidad_huesped INT NOT NULL,
         nro_habitacion INT NOT NULL,
         cantidad_camas INT NOT NULL,
-        tipo_cama ENUM("INDIVIDUAL", "MATRIMONIAL"),
+        tipo_cama ENUM('INDIVIDUAL', 'MATRIMONIAL'),
         cama_adicional BOOLEAN,
 
         FOREIGN KEY (id_tipo) REFERENCES tipo_reserva (id_tipo),
@@ -48,5 +49,5 @@ CREATE TABLE reserva (
 
 -- Inserción de tipos de reserva
 INSERT INTO tipo_reserva (descripcion)
-    VALUES ("Individual"),
-           ("Familiar")
+    VALUES ('Individual'),
+           ('Familiar')
