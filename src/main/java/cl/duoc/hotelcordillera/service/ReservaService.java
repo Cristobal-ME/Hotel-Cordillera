@@ -1,19 +1,24 @@
 package cl.duoc.hotelcordillera.service;
 
+import cl.duoc.hotelcordillera.dao.PersistenciaException;
+import cl.duoc.hotelcordillera.dao.impl.HuespedDAOImpl;
 import cl.duoc.hotelcordillera.dao.impl.ReservaDAOImpl;
-import cl.duoc.hotelcordillera.model.Reserva;
-import cl.duoc.hotelcordillera.model.ReservaFamiliar;
-import cl.duoc.hotelcordillera.model.ReservaIndividual;
+import cl.duoc.hotelcordillera.database.ConexionBD;
+import cl.duoc.hotelcordillera.model.*;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 public class ReservaService {
     // ===============================================
-    // ATRIBUTO DE ACCESO A RESERVA DAO
+    // ATRIBUTO DE ACCESO
     // ===============================================
     private ReservaDAOImpl reservaDAO;
+    private HuespedDAOImpl huespedDAO;
+    private HuespedService huespedService;
     // ===============================================
     // MÉTODOS CON DAO VALIDADO
     // ===============================================
@@ -22,7 +27,26 @@ public class ReservaService {
     }
     public void registrarReserva(Reserva reserva) {
         validarReserva(reserva);
-        reservaDAO.insertarReserva(reserva);
+        huespedService.validarHuesped(reserva.getHuesped());
+        try (Connection conexion = ConexionBD.getConnection()) {
+            conexion.setAutoCommit(false);
+            try {
+                Huesped huesped = reserva.getHuesped();
+                int id = huespedDAO.insertarHuesped(huesped, conexion);
+                huesped.setId(id);
+                reservaDAO.insertarReserva(reserva, conexion);
+                conexion.commit();
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    conexion.rollback();
+                } catch (SQLException exception) {
+                    e.addSuppressed(exception);
+                }
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("No fue posible insertar la reserva con el huésped", e);
+        }
     }
     public void actualizarReserva(Reserva reserva) {
         validarReserva(reserva);
@@ -33,6 +57,11 @@ public class ReservaService {
             throw new IllegalArgumentException("El ID de la reserva no es válido");
         }
         reservaDAO.eliminarReserva(id);
+    }
+    public void actualizarEstadoReserva(String codigo, EstadoReserva estado) {
+        Reserva reserva = reservaDAO.obtenerPorCodigo(codigo);
+        reserva.setEstado(estado);
+        reservaDAO.actualizarEstado(codigo, estado);
     }
     // ===============================================
     // VALIDACIÓN GENERAL
