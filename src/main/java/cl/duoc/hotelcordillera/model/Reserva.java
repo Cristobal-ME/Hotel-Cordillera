@@ -10,6 +10,7 @@ public abstract class Reserva {
     private int id;
     private Huesped huesped;
     private String codigo;
+    private EstadoReserva estado;
     private LocalDate fechaIngreso;
     private LocalDate fechaSalida;
     private int cantidadHuesped;
@@ -17,12 +18,13 @@ public abstract class Reserva {
     private int cantidadCamas;
 
     // ===============================================
-    // CONSTRUCTORES
+    // CONSTRUCTOR
     // ===============================================
-    public Reserva (String codigo, Huesped huesped, LocalDate fechaIngreso, LocalDate fechaSalida,
+    public Reserva (String codigo, Huesped huesped, EstadoReserva estado, LocalDate fechaIngreso, LocalDate fechaSalida,
                     int cantidadHuesped, int numeroHabitacion, int cantidadCamas) {
         setCodigo(codigo);
-        this.huesped = huesped;
+        setHuesped(huesped);
+        setEstado(estado);
         setFechaIngreso(fechaIngreso);
         setFechaSalida(fechaSalida);
         setCantidadHuesped(cantidadHuesped);
@@ -33,23 +35,57 @@ public abstract class Reserva {
     // ===============================================
     // GETTERS
     // ===============================================
+    public int getId() {return id;}
     public String getCodigo () {return codigo;}
+    public Huesped getHuesped() {return huesped;}
+    public EstadoReserva getEstado() {return estado;}
     public LocalDate getFechaIngreso() {return fechaIngreso;}
     public LocalDate getFechaSalida() {return fechaSalida;}
     public int getCantidadHuesped() {return cantidadHuesped;}
     public int getNumeroHabitacion() {return numeroHabitacion;}
     public int getCantidadCamas() {return cantidadCamas;}
-    public Huesped getHuesped() {return huesped;}
-    public int getId() {return id;}
 
     // ===============================================
     // SETTERS
     // ===============================================
+    public void setId(int id) {this.id = id;}
     public void setCodigo (String codigo) {
         if (codigo == null || codigo.trim().isEmpty()) {
             throw new IllegalArgumentException("El codigo no puede estar vacio.");
         }
         this.codigo = codigo.trim();
+    }
+    public void setHuesped (Huesped huesped) {
+        if (huesped == null) {
+            throw new IllegalArgumentException("El huesped no puede estar vacio");
+        }
+        this.huesped = huesped;
+    }
+    public void setEstado(EstadoReserva estado) {
+        if (estado == null) {
+            throw new IllegalArgumentException("El estado no puede estar vacío");
+        }
+        switch (this.estado) {
+            case SOLICITADA -> {
+                if (estado != EstadoReserva.CONFIRMADA) {
+                    throw new IllegalArgumentException("Una reserva solicitada solo puede confirmarse");
+                }
+            }
+            case CONFIRMADA -> {
+                if (estado != EstadoReserva.EN_CURSO) {
+                    throw new IllegalArgumentException("Una reserva confirmada solo puede mantenerse en curso");
+                }
+            }
+            case EN_CURSO -> {
+                if (estado != EstadoReserva.FINALIZADA) {
+                    throw new IllegalArgumentException("Una reserva en curso solo puede finalizarse");
+                }
+            }
+            case FINALIZADA -> {
+                throw new IllegalArgumentException("Una reserva finalizada no puede cambiar de estado");
+            }
+        }
+        this.estado = estado;
     }
     public void setFechaIngreso (LocalDate fechaIngreso) {
         if (fechaIngreso == null) {
@@ -81,8 +117,7 @@ public abstract class Reserva {
         }
         this.cantidadCamas = cantidadCamas;
     }
-    public void setId(int id) {this.id = id;}
-    public void setHuesped(Huesped huesped) {this.huesped = huesped;}
+
     // ===============================================
     // MÉTODOS PARA IMPLEMENTAR
     // ===============================================
