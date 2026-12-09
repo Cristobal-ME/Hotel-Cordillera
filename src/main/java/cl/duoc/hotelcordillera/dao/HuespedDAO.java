@@ -2,15 +2,15 @@ package cl.duoc.hotelcordillera.dao;
 
 import cl.duoc.hotelcordillera.model.Huesped;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 
 public interface HuespedDAO {
     /**
-     * @return Lista con los huespedes guardados, en caso
-     * de no haber regitrados, retorna null
-     * @throws PersistenciaException Si no es posible obtener los
-     * huespedes registrados
+     * @return Huésped con sus datos, si no lo encuentra retorna null
+     * @throws PersistenciaException Si no es posible obtener el
+     * huésped de la base de datos
      */
     Huesped obtenerPorID(int id) throws PersistenciaException;
 
@@ -20,7 +20,7 @@ public interface HuespedDAO {
      * @throws PersistenciaException Si no es posible insertar
      * el huesped en la base de datos
      */
-    void insertarHuesped(Huesped huesped) throws PersistenciaException;
+    int insertarHuesped(Huesped huesped, Connection conexion) throws PersistenciaException;
 
     /**
      * Actualiza un huesped, obteniendo los datos modificados

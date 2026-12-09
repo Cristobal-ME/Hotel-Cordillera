@@ -1,8 +1,10 @@
 package cl.duoc.hotelcordillera.dao;
 
+import cl.duoc.hotelcordillera.model.EstadoReserva;
 import cl.duoc.hotelcordillera.model.Huesped;
 import cl.duoc.hotelcordillera.model.Reserva;
 
+import java.sql.Connection;
 import java.util.List;
 
 public interface ReservaDAO {
@@ -20,7 +22,7 @@ public interface ReservaDAO {
      * @throws PersistenciaException Si no es posible insertar
      * la reserva en la base de datos
      */
-    void insertarReserva(Reserva reserva) throws PersistenciaException;
+    void insertarReserva(Reserva reserva, Connection conexion) throws PersistenciaException;
 
     /**
      * Actualiza una reserva, obteniendo los datos modificados
@@ -37,4 +39,8 @@ public interface ReservaDAO {
      * la reserva de la base de datos
      */
     void eliminarReserva(int id) throws PersistenciaException;
+
+    Reserva obtenerPorCodigo (String codigo) throws PersistenciaException;
+
+    void actualizarEstado(String codigo, EstadoReserva nuevoEstado) throws PersistenciaException;
 }
