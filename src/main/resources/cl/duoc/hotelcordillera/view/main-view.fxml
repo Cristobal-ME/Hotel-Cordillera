@@ -158,7 +158,6 @@
 
                 <columns>
 
-                    <TableColumn text="ID" fx:id="colId"/>
                     <TableColumn text="Codigo" fx:id="colCodigo"/>
                     <TableColumn text="Tipo" fx:id="colTipo"/>
                     <TableColumn text="Nombre" fx:id="colNombre"/>
@@ -166,6 +165,8 @@
                     <TableColumn text="Salida" fx:id="colSalida"/>
                     <TableColumn text="N° Habitacion" fx:id="colNhabitacion" prefWidth="100"/>
                     <TableColumn text="N° Huespedes" fx:id="colNhuespedes" prefWidth="100"/>
+                    <TableColumn text="Estado" fx:id="colEstado"/>
+                    <TableColumn text="Costo" fx:id="colCosto"/>
 
                 </columns>
 

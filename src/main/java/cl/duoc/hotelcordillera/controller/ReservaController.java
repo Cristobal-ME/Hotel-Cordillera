@@ -1,17 +1,27 @@
 package cl.duoc.hotelcordillera.controller;
 
+import cl.duoc.hotelcordillera.model.EstadoReserva;
+import cl.duoc.hotelcordillera.model.Huesped;
 import cl.duoc.hotelcordillera.model.Reserva;
 import cl.duoc.hotelcordillera.model.ReservaFamiliar;
 import cl.duoc.hotelcordillera.model.ReservaIndividual;
 import cl.duoc.hotelcordillera.model.TipoCama;
+import cl.duoc.hotelcordillera.service.HuespedService;
+import cl.duoc.hotelcordillera.service.ReservaService;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
-
 import java.time.LocalDate;
 
+
 public class ReservaController {
+
     //Datos Huesped
     @FXML
     private TextField txtRut;
@@ -75,7 +85,7 @@ public class ReservaController {
     private TableColumn<Reserva, String> colCodigo;
 
     @FXML
-    private TableColumn<Reserva, TipoCama> colTipo;
+    private TableColumn<Reserva, String> colTipo;
 
     @FXML
     private TableColumn<Reserva, String> colNombre;
@@ -92,9 +102,20 @@ public class ReservaController {
     @FXML
     private TableColumn<Reserva, Integer> colNhuespedes;
 
+    @FXML
+    private TableColumn<Reserva, String> colEstado;
+
+    @FXML
+    private TableColumn<Reserva, Double> colCosto;
+
+
     //Botones
     @FXML
     private HBox seccionBotones;
+    private final HuespedService huespedService = new HuespedService();
+    private final ReservaService reservaService = new ReservaService();
+    private final ObservableList<Reserva> listaReservas = FXCollections.observableArrayList();
+    private Reserva reservaSeleccionada;
 
     // ===============================================
     // Metodos
@@ -103,34 +124,317 @@ public class ReservaController {
     //Metodo de inicializacion
     @FXML
     public void initialize() {
-        cmbTipoReserva.setItems(FXCollections.observableArrayList(ReservaFamiliar.TIPO, ReservaIndividual.TIPO));
+        cmbTipoReserva.setItems(FXCollections.observableArrayList(
+                ReservaFamiliar.TIPO,
+                ReservaIndividual.TIPO
+        ));
 
-        cmbTipoCama.setItems(FXCollections.observableArrayList(TipoCama.INDIVIDUAL.name(), TipoCama.MATRIMONIAL.name()));
+        cmbTipoCama.setItems(FXCollections.observableArrayList(
+                TipoCama.INDIVIDUAL.name(),
+                TipoCama.MATRIMONIAL.name()
+        ));
 
-        ocultarCampos();
+        cmbTipoReserva.valueProperty().addListener((obs,
+                                                    oldVal, newVal) -> mostrarTipoReserva(newVal));
+
+        colCodigo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCodigo()));
+        colTipo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getTipo()));
+        colNombre.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getHuesped().getNombre()));
+        colIngreso.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getFechaIngreso()));
+        colSalida.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getFechaSalida()));
+        colNhabitacion.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getNumeroHabitacion()));
+        colNhuespedes.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCantidadHuesped()));
+        colEstado.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getEstado().name()));
+        colCosto.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().calcularCostoReserva()));
+        cargarReservas();
+
     }
 
     //Botones
     @FXML
-    private void onRegistrar(){
+    private void onRegistrar() {
+        if (!validarCampos()) {
+            return;
+        }
 
+        try {
+            Huesped huesped = crearHuespedDesdeFormulario();
+
+            Reserva reserva = crearReservaDesdeFormulario(huesped );
+            reservaService.registrarReserva(reserva);
+
+            cargarReservas();
+            limpiarCampos();
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Registro",
+                    "Reserva registrada correctamente.");
+        } catch (Exception e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
+        }
     }
 
     @FXML
-    private void onEditar(){
+    private void onEditar() {
+        if (reservaSeleccionada == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Editar",
+                    "Selecciona una reserva en la tabla.");
+            return;
+        }
 
+        if (!validarCampos()) {
+            return;
+        }
+
+        try {
+            Huesped huesped = crearHuespedDesdeFormulario();
+            if (reservaSeleccionada.getHuesped() != null) {
+                huesped.setId(reservaSeleccionada.getHuesped().getId());
+            }
+            huespedService.validarHuesped(huesped);
+
+            Reserva reservaEditada = crearReservaDesdeFormulario(huesped );
+            reservaService.actualizarReserva(reservaEditada);
+
+            cargarReservas();
+            limpiarCampos();
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Editar",
+                    "Reserva actualizada correctamente.");
+        } catch (Exception e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
+        }
     }
 
     @FXML
-    private void onEliminar(){
+    private void onEliminar() {
+        Reserva seleccionada = tableViewReserva.getSelectionModel().getSelectedItem();
+        if (seleccionada == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Eliminar",
+                    "Selecciona una reserva en la tabla.");
+            return;
+        }
 
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.setTitle("Confirmar");
+        confirmacion.setHeaderText(null);
+        confirmacion.setContentText("¿Eliminar la reserva seleccionada?");
+
+        if (confirmacion.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            try {
+                reservaService.eliminarReserva(seleccionada.getCodigo());
+
+                cargarReservas();
+                limpiarCampos();
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Eliminar",
+                        "Reserva eliminada correctamente.");
+            } catch (Exception e) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
+            }
+        }
     }
 
     //Auxiliar
-    private void ocultarCampos(){
+    private boolean validarCampos() {
+
+        if (!txtNombre.getText().trim().matches("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "El nombre solo debe contener letras.");
+            txtNombre.requestFocus();
+            return false;
+        }
+
+        //Validar numero
+        if (txtTelefono.getText() == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validacion",
+                    "El telefono no puede ser nulo");
+        }
+
+        //Validar correo
+        if (txtCorreo.getText() == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validacion",
+                    "El correo no puede ser nulo");
+        }
+
+        //Validar reserva
+        String tipo = cmbTipoReserva.getValue();
+        if (tipo == null || tipo.isEmpty()) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "Selecciona un tipo de reserva.");
+            return false;
+        }
+
+        //Validacion general
+        if (txtCodigo.getText().trim().isEmpty()
+                || dtFechaIngreso.getValue() == null
+                || dtFechaSalida.getValue() == null
+                || txtCantidadHuespedes.getText().trim().isEmpty()
+                || txtNumeroHabitacion.getText().trim().isEmpty()
+                || txtCantidadCamas.getText().trim().isEmpty()) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "Completa todos los datos de la reserva.");
+            return false;
+        }
+
+       //Validar fechas
+        if (dtFechaIngreso == null || dtFechaSalida == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validacion",
+                    "Debes ingresar ambas fechas");
+        }
+
+        try {
+            int huespedes = Integer.parseInt(txtCantidadHuespedes.getText().trim());
+            int habitacion = Integer.parseInt(txtNumeroHabitacion.getText().trim());
+            int camas = Integer.parseInt(txtCantidadCamas.getText().trim());
+
+            if (huespedes <= 0 || habitacion <= 0 || camas <= 0) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                        "Huéspedes, habitación y camas deben ser mayores a 0.");
+                return false;
+            }
+        } catch (NumberFormatException e) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "Huéspedes, habitación y camas deben ser números enteros.");
+            return false;
+        }
+
+        if (ReservaIndividual.TIPO.equals(tipo) && cmbTipoCama.getValue() == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "Selecciona un tipo de cama.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void mostrarTipoReserva(String tipo) {
+        if (tipo == null) {
+            ocultarCampos();
+            return;
+        }
+
+        seccionBotones.setVisible(true);
+        seccionBotones.setManaged(true);
+
+        if (ReservaIndividual.TIPO.equals(tipo)) {
+            tpReservaIndividual.setVisible(true);
+            tpReservaIndividual.setManaged(true);
+            tpReservaFamiliar.setVisible(false);
+            tpReservaFamiliar.setManaged(false);
+            chkCamaAdicional.setSelected(false);
+        } else if (ReservaFamiliar.TIPO.equals(tipo)) {
+            tpReservaFamiliar.setVisible(true);
+            tpReservaFamiliar.setManaged(true);
+            tpReservaIndividual.setVisible(false);
+            tpReservaIndividual.setManaged(false);
+            cmbTipoCama.getSelectionModel().clearSelection();
+        }
+    }
+
+    private void ocultarCampos() {
         tpReservaFamiliar.setVisible(false);
+        tpReservaFamiliar.setManaged(false);
         tpReservaIndividual.setVisible(false);
+        tpReservaIndividual.setManaged(false);
         seccionBotones.setVisible(false);
+        seccionBotones.setManaged(false);
+    }
+
+    private void cargarReservas() {
+        listaReservas.clear();
+        try {
+            if (reservaService.obtenerTodas() != null) {
+                listaReservas.addAll(reservaService.obtenerTodas());
+            }
+        } catch (NullPointerException e) {
+
+        }
+    }
+
+    private void cargarEnFormulario(Reserva r) {
+        if (r.getHuesped() != null) {
+            txtRut.setText(r.getHuesped().getRut());
+            txtNombre.setText(r.getHuesped().getNombre());
+            txtTelefono.setText(r.getHuesped().getTelefono());
+            txtCorreo.setText(r.getHuesped().getCorreo());
+        }
+
+        txtCodigo.setText(r.getCodigo());
+        dtFechaIngreso.setValue(r.getFechaIngreso());
+        dtFechaSalida.setValue(r.getFechaSalida());
+        txtCantidadHuespedes.setText(String.valueOf(r.getCantidadHuesped()));
+        txtNumeroHabitacion.setText(String.valueOf(r.getNumeroHabitacion()));
+        txtCantidadCamas.setText(String.valueOf(r.getCantidadCamas()));
+
+        if (r instanceof ReservaIndividual individual) {
+            cmbTipoReserva.setValue(ReservaIndividual.TIPO);
+            mostrarTipoReserva(ReservaIndividual.TIPO);
+            if (individual.getTipoCama() != null) {
+                cmbTipoCama.setValue(individual.getTipoCama().name());
+            }
+        } else if (r instanceof ReservaFamiliar familiar) {
+            cmbTipoReserva.setValue(ReservaFamiliar.TIPO);
+            mostrarTipoReserva(ReservaFamiliar.TIPO);
+            chkCamaAdicional.setSelected(familiar.isCamaAdicional());
+        }
+    }
+
+    private Huesped crearHuespedDesdeFormulario() {
+        return new Huesped(
+                txtRut.getText().trim(),
+                txtNombre.getText().trim(),
+                txtTelefono.getText().trim(),
+                txtCorreo.getText().trim()
+        );
+    }
+
+    private Reserva crearReservaDesdeFormulario(Huesped huesped) {
+        String tipo = cmbTipoReserva.getValue();
+        String codigo = txtCodigo.getText().trim();
+        LocalDate ingreso = dtFechaIngreso.getValue();
+        LocalDate salida = dtFechaSalida.getValue();
+        int cantHuespedes = Integer.parseInt(txtCantidadHuespedes.getText().trim());
+        int numHabitacion = Integer.parseInt(txtNumeroHabitacion.getText().trim());
+        int cantCamas = Integer.parseInt(txtCantidadCamas.getText().trim());
+
+        if (ReservaIndividual.TIPO.equals(tipo)) {
+            TipoCama tipoCama = TipoCama.valueOf(cmbTipoCama.getValue());
+            ReservaIndividual ri = new ReservaIndividual(
+                    codigo, huesped, ingreso, salida,
+                    cantHuespedes, numHabitacion, cantCamas, tipoCama
+            );
+            return ri;
+        } else {
+            boolean camaAdicional = chkCamaAdicional.isSelected();
+            ReservaFamiliar rf = new ReservaFamiliar(
+                    codigo, huesped, ingreso, salida,
+                    cantHuespedes, numHabitacion, cantCamas, camaAdicional
+            );
+            return rf;
+        }
+    }
+
+    private void limpiarCampos() {
+        reservaSeleccionada = null;
+        txtRut.clear();
+        txtNombre.clear();
+        txtTelefono.clear();
+        txtCorreo.clear();
+        txtCodigo.clear();
+        dtFechaIngreso.setValue(null);
+        dtFechaSalida.setValue(null);
+        txtCantidadHuespedes.clear();
+        txtNumeroHabitacion.clear();
+        txtCantidadCamas.clear();
+        cmbTipoCama.getSelectionModel().clearSelection();
+        chkCamaAdicional.setSelected(false);
+        cmbTipoReserva.getSelectionModel().clearSelection();
+        tableViewReserva.getSelectionModel().clearSelection();
+        ocultarCampos();
+    }
+
+    private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
+        Alert alert = new Alert(tipo);
+        alert.setTitle(titulo);
+        alert.setHeaderText(null);
+        alert.setContentText(mensaje);
+        alert.showAndWait();
     }
 }
-
