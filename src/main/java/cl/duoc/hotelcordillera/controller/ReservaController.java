@@ -25,6 +25,9 @@ public class ReservaController {
 
     //Datos Huesped
     @FXML
+    private TitledPane tpHuesped;
+
+    @FXML
     private TextField txtRut;
 
     @FXML
@@ -78,9 +81,6 @@ public class ReservaController {
     //Tablas
     @FXML
     private TableView<Reserva> tableViewReserva;
-
-    @FXML
-    private TableColumn<Reserva, Integer> colId;
 
     @FXML
     private TableColumn<Reserva, String> colCodigo;
@@ -137,8 +137,8 @@ public class ReservaController {
 
         cmbTipoReserva.setOnAction(event -> promTexCampos());
 
-        cmbTipoReserva.valueProperty().addListener((obs,
-                                                    oldVal, newVal) -> mostrarTipoReserva(newVal));
+        ocultarCampos();
+        cmbTipoReserva.setOnAction(event -> cambiarCampos());
 
         colCodigo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCodigo()));
         colTipo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getTipo()));
@@ -182,27 +182,56 @@ public class ReservaController {
             return;
         }
 
-        if (!validarCampos()) {
-            return;
-        }
+        if (validarDatosModificados()) {
+            try {
+                int huespedes = Integer.parseInt(txtCantidadHuespedes.getText().trim());
+                int numerohabitacion = Integer.parseInt(txtNumeroHabitacion.getText().trim());
+                int cantidadCamas = Integer.parseInt(txtCantidadCamas.getText().trim());
 
-        try {
-            Huesped huesped = crearHuespedDesdeFormulario();
-            if (reservaSeleccionada.getHuesped() != null) {
-                huesped.setId(reservaSeleccionada.getHuesped().getId());
+                if (reservaSeleccionada instanceof ReservaIndividual reservaIndividual) {
+                    reservaIndividual.setCantidadHuesped(huespedes);
+                    reservaIndividual.setNumeroHabitacion(numerohabitacion);
+                    reservaIndividual.setCantidadCamas(cantidadCamas);
+                    TipoCama tipo = TipoCama.valueOf(cmbTipoCama.getValue());
+                    reservaIndividual.setTipoCama(tipo);
+                    reservaService.actualizarReserva(reservaIndividual);
+                } else if (reservaSeleccionada instanceof ReservaFamiliar reservaFamiliar) {
+                    reservaFamiliar.setCantidadHuesped(huespedes);
+                    reservaFamiliar.setNumeroHabitacion(numerohabitacion);
+                    reservaFamiliar.setCantidadCamas(cantidadCamas);
+                    reservaFamiliar.setCamaAdicional(chkCamaAdicional.isSelected());
+                    reservaService.actualizarReserva(reservaFamiliar);
+                }
+                cargarTabla();
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Exito", "Reserva modificada exitosamente");
+
+            } catch (PersistenciaException e) {
+                mostrarAlerta(Alert.AlertType.WARNING, "Error", "No se pudo modificar la reserva");
             }
-            huespedService.validarHuesped(huesped);
-
-            Reserva reservaEditada = crearReservaDesdeFormulario(huesped );
-            reservaService.actualizarReserva(reservaEditada);
-
-            cargarTabla();
-            limpiarCampos();
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Editar",
-                    "Reserva actualizada correctamente.");
-        } catch (Exception e) {
-            mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
         }
+    }
+
+    //Metodo: validar datos modificados
+    private boolean validarDatosModificados() {
+        try {
+            int huespedes = Integer.parseInt(txtCantidadHuespedes.getText().trim());
+            int numerohabitacion = Integer.parseInt(txtNumeroHabitacion.getText().trim());
+            int cantidadCamas = Integer.parseInt(txtCantidadCamas.getText().trim());
+
+        } catch (NumberFormatException e) {
+            mostrarAlerta(Alert.AlertType.WARNING,"Error", "Debes ingresar un valor numerico");
+        }
+        return true;
+    }
+
+    //Metodo: datos modificados
+    private void desactivarCamposModificacion() {
+        tpHuesped.setDisable(true);
+        tpHuesped.setContent(null);
+        cmbTipoReserva.setDisable(true);
+        txtCodigo.setDisable(true);
+        dtFechaSalida.setDisable(true);
+        dtFechaIngreso.setDisable(true);
     }
 
     @FXML
@@ -224,12 +253,45 @@ public class ReservaController {
                 reservaService.eliminarReserva(seleccionada.getCodigo());
 
                 cargarTabla();
-                limpiarCampos();
                 mostrarAlerta(Alert.AlertType.INFORMATION, "Eliminar",
                         "Reserva eliminada correctamente.");
             } catch (Exception e) {
                 mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
             }
+        }
+    }
+
+    @FXML
+    private void onCambiarEstado() {
+        Reserva seleccionada = tableViewReserva.getSelectionModel().getSelectedItem();
+
+        if (seleccionada == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Cambiar estado",
+                    "Selecciona una reserva en la tabla.");
+            return;
+        }
+         try {
+             reservaService.actualizarEstadoReserva(seleccionada.getCodigo(), siguenteEstado(seleccionada));
+             cargarTabla();
+             mostrarAlerta(Alert.AlertType.INFORMATION, "Cambio de estado",
+                     "Cambio de estado realizado exitosamente");
+         } catch (Exception e) {
+             mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
+         }
+    }
+
+    //Metodo: siguente estado
+    public EstadoReserva siguenteEstado(Reserva seleccionada) {
+        EstadoReserva estado = seleccionada.getEstado();
+
+        if (estado.equals(EstadoReserva.SOLICITADA)) {
+            return EstadoReserva.CONFIRMADA;
+        } else if (estado.equals(EstadoReserva.CONFIRMADA)) {
+            return EstadoReserva.EN_CURSO;
+        } else if (estado.equals(EstadoReserva.EN_CURSO)) {
+            return EstadoReserva.FINALIZADA;
+        } else {
+            return null;
         }
     }
 
@@ -306,65 +368,11 @@ public class ReservaController {
         return true;
     }
 
-    private void mostrarTipoReserva(String tipo) {
-        if (tipo == null) {
-            ocultarCampos();
-            return;
-        }
-
-        seccionBotones.setVisible(true);
-        seccionBotones.setManaged(true);
-
-        if (ReservaIndividual.TIPO.equals(tipo)) {
-            tpReservaIndividual.setVisible(true);
-            tpReservaIndividual.setManaged(true);
-            tpReservaFamiliar.setVisible(false);
-            tpReservaFamiliar.setManaged(false);
-            chkCamaAdicional.setSelected(false);
-        } else if (ReservaFamiliar.TIPO.equals(tipo)) {
-            tpReservaFamiliar.setVisible(true);
-            tpReservaFamiliar.setManaged(true);
-            tpReservaIndividual.setVisible(false);
-            tpReservaIndividual.setManaged(false);
-            cmbTipoCama.getSelectionModel().clearSelection();
-        }
-    }
-
     private void ocultarCampos() {
         tpReservaFamiliar.setVisible(false);
         tpReservaFamiliar.setManaged(false);
         tpReservaIndividual.setVisible(false);
         tpReservaIndividual.setManaged(false);
-        seccionBotones.setVisible(false);
-        seccionBotones.setManaged(false);
-    }
-
-    private void cargarEnFormulario(Reserva r) {
-        if (r.getHuesped() != null) {
-            txtRut.setText(r.getHuesped().getRut());
-            txtNombre.setText(r.getHuesped().getNombre());
-            txtTelefono.setText(r.getHuesped().getTelefono());
-            txtCorreo.setText(r.getHuesped().getCorreo());
-        }
-
-        txtCodigo.setText(r.getCodigo());
-        dtFechaIngreso.setValue(r.getFechaIngreso());
-        dtFechaSalida.setValue(r.getFechaSalida());
-        txtCantidadHuespedes.setText(String.valueOf(r.getCantidadHuesped()));
-        txtNumeroHabitacion.setText(String.valueOf(r.getNumeroHabitacion()));
-        txtCantidadCamas.setText(String.valueOf(r.getCantidadCamas()));
-
-        if (r instanceof ReservaIndividual individual) {
-            cmbTipoReserva.setValue(ReservaIndividual.TIPO);
-            mostrarTipoReserva(ReservaIndividual.TIPO);
-            if (individual.getTipoCama() != null) {
-                cmbTipoCama.setValue(individual.getTipoCama().name());
-            }
-        } else if (r instanceof ReservaFamiliar familiar) {
-            cmbTipoReserva.setValue(ReservaFamiliar.TIPO);
-            mostrarTipoReserva(ReservaFamiliar.TIPO);
-            chkCamaAdicional.setSelected(familiar.isCamaAdicional());
-        }
     }
 
     private Huesped crearHuespedDesdeFormulario() {
@@ -457,6 +465,29 @@ public class ReservaController {
         } catch (PersistenciaException e) {
             tableViewReserva.getItems().clear();
             mostrarAlerta(Alert.AlertType.WARNING, "Advertencia", "Error al obtener las reservas");
+        }
+    }
+
+    //Metodo: desactivar campos
+    private void cambiarCampos() {
+        String tipo = cmbTipoReserva.getValue();
+
+        if (tipo == null) {
+           ocultarCampos();
+        }
+
+        if (ReservaFamiliar.TIPO.equals(tipo)) {
+            tpReservaFamiliar.setVisible(true);
+            tpReservaFamiliar.setManaged(true);
+            tpReservaIndividual.setVisible(false);
+            tpReservaIndividual.setManaged(false);
+        }
+
+        if (ReservaIndividual.TIPO.equals(tipo)) {
+            tpReservaIndividual.setVisible(true);
+            tpReservaIndividual.setManaged(true);
+            tpReservaFamiliar.setVisible(false);
+            tpReservaFamiliar.setManaged(false);
         }
     }
 }

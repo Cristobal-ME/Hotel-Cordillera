@@ -17,7 +17,7 @@
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="cl.duoc.hotelcordillera.controller.ReservaController"
-      prefWidth="1200.0" prefHeight="500.0" spacing="10">
+      prefWidth="1200.0" prefHeight="650.0" spacing="10">
 
     <padding>
         <Insets top="20" right="20" bottom="20" left="20"/>
@@ -39,7 +39,7 @@
 
         <VBox spacing="12.0">
 
-            <TitledPane text="Datos del huésped" collapsible="false" prefHeight="200">
+            <TitledPane text="Datos del huésped" collapsible="false" prefHeight="200" fx:id="tpHuesped">
 
               <VBox spacing="10.0">
 
@@ -138,19 +138,11 @@
 
             </TitledPane>
 
-            <HBox spacing="15.0" fx:id="seccionBotones">
-
-                <Button text="Registrar" prefWidth="120.0" onAction="#onRegistrar"/>
-
-                <Button text="Editar" prefWidth="120.0" onAction="#onEditar"/>
-
-                <Button text="Eliminar" prefWidth="120.0" onAction="#onEliminar"/>
-
-            </HBox>
+            <Button text="Registrar" prefWidth="120.0" onAction="#onRegistrar"/>
 
         </VBox>
 
-        <VBox>
+        <VBox spacing="10.0">
 
             <TableView fx:id="tableViewReserva">
 
@@ -169,6 +161,16 @@
                 </columns>
 
             </TableView>
+
+            <HBox spacing="15.0" fx:id="seccionBotones">
+
+                <Button text="Editar" prefWidth="120.0" onAction="#onEditar"/>
+
+                <Button text="Eliminar" prefWidth="120.0" onAction="#onEliminar"/>
+
+                <Button text="Cambiar estado" prefWidth="120.0" onAction="#onCambiarEstado"/>
+
+            </HBox>
 
         </VBox>
 
