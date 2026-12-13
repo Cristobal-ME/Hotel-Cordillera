@@ -1,5 +1,6 @@
 package cl.duoc.hotelcordillera.controller;
 
+import cl.duoc.hotelcordillera.dao.PersistenciaException;
 import cl.duoc.hotelcordillera.model.EstadoReserva;
 import cl.duoc.hotelcordillera.model.Huesped;
 import cl.duoc.hotelcordillera.model.Reserva;
@@ -456,6 +457,18 @@ public class ReservaController {
         if (ReservaFamiliar.TIPO.equals(tipo)) {
             txtCantidadHuespedes.setPromptText("2 o 5 Huespedes");
             txtCantidadCamas.setPromptText("2 o 4 Camas");
+        }
+
+
+    }
+
+    //Metodo: cargar tabla
+    private void cargarTabla() {
+        try {
+            tableViewReserva.setItems(FXCollections.observableArrayList(reservaService.obtenerTodas()));
+        } catch (PersistenciaException e) {
+            tableViewReserva.getItems().clear();
+            mostrarAlerta(Alert.AlertType.WARNING, "Advertencia", "Error al obtener las reservas");
         }
     }
 }
