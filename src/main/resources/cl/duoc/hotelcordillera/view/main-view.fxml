@@ -12,14 +12,12 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
-
-
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TableColumn?>
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="cl.duoc.hotelcordillera.controller.ReservaController"
-      prefWidth="1115.0" prefHeight="500.0" spacing="10">
+      prefWidth="1200.0" prefHeight="500.0" spacing="10">
 
     <padding>
         <Insets top="20" right="20" bottom="20" left="20"/>
@@ -49,7 +47,7 @@
 
                       <Label text="RUT:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                      <TextField fx:id="txtRut" promptText="Ingrese RUT" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                      <TextField fx:id="txtRut" promptText="Ingrese RUT con guion" GridPane.columnIndex="0" GridPane.rowIndex="1" />
 
                       <Label text="Nombre:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
@@ -60,7 +58,7 @@
 
                       <Label text="Teléfono:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                      <TextField fx:id="txtTelefono" promptText="Ingrese teléfono" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                      <TextField fx:id="txtTelefono" promptText="Ingrese teléfono (9 digitos)" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
 
                       <Label text="Correo:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
@@ -89,7 +87,7 @@
 
                        <Label text="Código:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                       <TextField fx:id="txtCodigo" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                       <TextField fx:id="txtCodigo" GridPane.columnIndex="0" GridPane.rowIndex="1" promptText="RES-Año-Num"/>
 
                        <Label text="Fecha de ingreso:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
@@ -105,7 +103,7 @@
 
                        <Label text="Número de habitación:" GridPane.columnIndex="0" GridPane.rowIndex="4"/>
 
-                       <TextField fx:id="txtNumeroHabitacion" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
+                       <TextField fx:id="txtNumeroHabitacion" GridPane.columnIndex="0" GridPane.rowIndex="5" promptText="101/109-201/209-301/309"/>
 
                        <Label text="Cantidad de camas:" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
 
