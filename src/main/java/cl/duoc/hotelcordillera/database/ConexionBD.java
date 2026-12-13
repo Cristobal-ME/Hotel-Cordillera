@@ -5,7 +5,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class ConexionBD {
-    private static final String URL = "jdbc:mysql://localhost:3306";
+    private static final String URL = "jdbc:mysql://localhost:3306/hotel_cordillera";
     private static final String USER = "hotel_app";
     private static final String PASSWORD = "Hotel123";
 

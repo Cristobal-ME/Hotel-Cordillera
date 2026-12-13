@@ -1,5 +1,6 @@
 package cl.duoc.hotelcordillera.dao.impl;
 
+import cl.duoc.hotelcordillera.dao.HuespedDAO;
 import cl.duoc.hotelcordillera.dao.PersistenciaException;
 import cl.duoc.hotelcordillera.dao.ReservaDAO;
 import cl.duoc.hotelcordillera.database.ConexionBD;
@@ -14,9 +15,9 @@ public class ReservaDAOImpl implements ReservaDAO {
     // =============================================
     // CONEXION CON DAO HUESPED
     // =============================================
-    private final HuespedDAOImpl huespedDAO;
-    public ReservaDAOImpl(HuespedDAOImpl huespedDAO) {
-        this.huespedDAO = huespedDAO;
+    private final HuespedDAO huespedDAO;
+    public ReservaDAOImpl() {
+        this.huespedDAO = new HuespedDAOImpl();
     }
     // =============================================
     // INSTRUCCIONES SQL
@@ -31,9 +32,9 @@ public class ReservaDAOImpl implements ReservaDAO {
     /** Instrucción SQL para insertar una reserva en la base de datos <p>
      *  Utiliza el nombre del tipo de reserva para asociar el id_tipo*/
     private static final String SQL_INSERTAR_RESERVA =
-            "INSERT INTO reserva (id_tipo, id_huesped, codigo, fecha_ingreso, fecha_salida, "
+            "INSERT INTO reserva (codigo, id_tipo, id_huesped, fecha_ingreso, fecha_salida, "
             +"cantidad_huesped, nro_habitacion, cantidad_camas, tipo_cama, cama_adicional) "
-            +"VALUES ((SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            +"VALUES (?, (SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?)";
     /** Instrucción SQL para actualizar los datos de una reserva por su id<p>
      *  No actualiza el id, estado de la reserva ni huésped asociado*/
     private static final String SQL_ACTUALIZAR_RESERVA =
@@ -75,7 +76,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                 Huesped huesped = huespedDAO.obtenerPorID(rs.getInt("id_huesped"));
                 String tipo = rs.getString("descripcion");
                 String codigo = rs.getString("codigo");
-                EstadoReserva estado = EstadoReserva.valueOf("estado");
+                EstadoReserva estado = EstadoReserva.valueOf(rs.getString("estado"));
                 LocalDate fechaIngreso = rs.getDate("fecha_ingreso").toLocalDate();
                 LocalDate fechaSalida = rs.getDate("fecha_salida").toLocalDate();
                 int cantidadHuesped = rs.getInt("cantidad_huesped");
@@ -95,6 +96,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                 reservas.add(reserva);
             }
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new PersistenciaException("No fue posible obtener las reservas de la bases de datos", e);
         }
         return reservas;
@@ -108,13 +110,14 @@ public class ReservaDAOImpl implements ReservaDAO {
             ps.setString(2, reserva.getTipo());
             ps.setInt(3, reserva.getHuesped().getId());
             ps.setDate(4, java.sql.Date.valueOf(reserva.getFechaIngreso()));
-            ps.setDate(6, java.sql.Date.valueOf(reserva.getFechaSalida()));
+            ps.setDate(5, java.sql.Date.valueOf(reserva.getFechaSalida()));
             ps.setInt(6, reserva.getCantidadHuesped());
             ps.setInt(7, reserva.getNumeroHabitacion());
             ps.setInt(8, reserva.getCantidadCamas());
             asignarDatosReserva(ps, 9, reserva);
             ps.executeUpdate();
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new PersistenciaException("No fue posible insertar la reserva en la base de datos", e);
         }
     }

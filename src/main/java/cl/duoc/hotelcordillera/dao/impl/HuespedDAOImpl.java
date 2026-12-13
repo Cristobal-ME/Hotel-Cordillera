@@ -18,7 +18,7 @@ public class HuespedDAOImpl implements HuespedDAO {
     private static final String SQL_OBTENER_HUESPED =
             "SELECT h.id_huesped, h.rut, h.nombre_completo, "
             +"h.telefono, h.correo "
-            +"FROM huesped "
+            +"FROM huesped h "
             +"WHERE h.id_huesped = ?";
     private static final String SQL_INSERTAR_HUESPED =
             "INSERT INTO huesped (rut, nombre_completo, telefono, correo) "
@@ -80,6 +80,7 @@ public class HuespedDAOImpl implements HuespedDAO {
                 }
             }
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new PersistenciaException("No fue posible insertar el huesped en la base de datos", e);
         }
     }

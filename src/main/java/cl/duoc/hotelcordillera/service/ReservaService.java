@@ -1,6 +1,8 @@
 package cl.duoc.hotelcordillera.service;
 
+import cl.duoc.hotelcordillera.dao.HuespedDAO;
 import cl.duoc.hotelcordillera.dao.PersistenciaException;
+import cl.duoc.hotelcordillera.dao.ReservaDAO;
 import cl.duoc.hotelcordillera.dao.impl.HuespedDAOImpl;
 import cl.duoc.hotelcordillera.dao.impl.ReservaDAOImpl;
 import cl.duoc.hotelcordillera.database.ConexionBD;
@@ -16,14 +18,16 @@ public class ReservaService {
     // ===============================================
     // ATRIBUTO DE ACCESO
     // ===============================================
-    private ReservaDAOImpl reservaDAO;
-    private HuespedDAOImpl huespedDAO;
+    private ReservaDAO reservaDAO;
+    private HuespedDAO huespedDAO;
     private final HuespedService huespedService;
     // ===============================================
     // ATRIBUTO DE ACCESO
     // ===============================================
     public ReservaService() {
         this.huespedService = new HuespedService();
+        this.huespedDAO = new HuespedDAOImpl();
+        this.reservaDAO = new ReservaDAOImpl();
     }
     // ===============================================
     // MÉTODOS CON DAO VALIDADO
@@ -35,6 +39,7 @@ public class ReservaService {
         validarReserva(reserva);
         huespedService.validarHuesped(reserva.getHuesped());
         try (Connection conexion = ConexionBD.getConnection()) {
+            System.out.println(conexion.getCatalog());
             conexion.setAutoCommit(false);
             try {
                 Huesped huesped = reserva.getHuesped();

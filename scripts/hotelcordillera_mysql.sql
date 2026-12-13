@@ -11,7 +11,7 @@ CREATE TABLE tipo_reserva (
 -- Datos del huesped que solicita la reserva
 CREATE TABLE huesped (
         id_huesped INT PRIMARY KEY AUTO_INCREMENT,
-        rut VARCHAR(9) UNIQUE NOT NULL,
+        rut VARCHAR(12) UNIQUE NOT NULL,
         nombre_completo VARCHAR(100) NOT NULL,
         telefono VARCHAR(9) NOT NULL,
         correo VARCHAR(100) NOT NULL
@@ -21,7 +21,7 @@ CREATE TABLE huesped (
 -- Los atributos tipo_cama & cama_adicional varian según el tipo
 -- de reserva que haya sido seleccionada
 CREATE TABLE reserva (
-        codigo VARCHAR(11) PRIMARY KEY NOT NULL,
+        codigo VARCHAR(13) PRIMARY KEY NOT NULL,
         id_tipo INT NOT NULL,
         id_huesped INT NOT NULL,
         estado ENUM('SOLICITADA', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA') NOT NULL DEFAULT 'SOLICITADA',
