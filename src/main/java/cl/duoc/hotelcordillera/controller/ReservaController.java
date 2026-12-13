@@ -149,8 +149,7 @@ public class ReservaController {
         colNhuespedes.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCantidadHuesped()));
         colEstado.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getEstado().name()));
         colCosto.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().calcularCostoReserva()));
-        cargarReservas();
-
+        cargarTabla();
     }
 
     //Botones
@@ -166,7 +165,7 @@ public class ReservaController {
             Reserva reserva = crearReservaDesdeFormulario(huesped );
             reservaService.registrarReserva(reserva);
 
-            cargarReservas();
+            cargarTabla();
             limpiarCampos();
             mostrarAlerta(Alert.AlertType.INFORMATION, "Registro",
                     "Reserva registrada correctamente.");
@@ -197,7 +196,7 @@ public class ReservaController {
             Reserva reservaEditada = crearReservaDesdeFormulario(huesped );
             reservaService.actualizarReserva(reservaEditada);
 
-            cargarReservas();
+            cargarTabla();
             limpiarCampos();
             mostrarAlerta(Alert.AlertType.INFORMATION, "Editar",
                     "Reserva actualizada correctamente.");
@@ -224,7 +223,7 @@ public class ReservaController {
             try {
                 reservaService.eliminarReserva(seleccionada.getCodigo());
 
-                cargarReservas();
+                cargarTabla();
                 limpiarCampos();
                 mostrarAlerta(Alert.AlertType.INFORMATION, "Eliminar",
                         "Reserva eliminada correctamente.");
@@ -338,17 +337,6 @@ public class ReservaController {
         tpReservaIndividual.setManaged(false);
         seccionBotones.setVisible(false);
         seccionBotones.setManaged(false);
-    }
-
-    private void cargarReservas() {
-        listaReservas.clear();
-        try {
-            if (reservaService.obtenerTodas() != null) {
-                listaReservas.addAll(reservaService.obtenerTodas());
-            }
-        } catch (NullPointerException e) {
-
-        }
     }
 
     private void cargarEnFormulario(Reserva r) {

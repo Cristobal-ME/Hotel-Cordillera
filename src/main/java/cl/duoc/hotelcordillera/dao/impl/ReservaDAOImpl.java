@@ -93,6 +93,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                 } else {
                     throw new PersistenciaException("Tipo de reserva no identificada");
                 }
+                reserva.setEstado(estado);
                 reservas.add(reserva);
             }
         } catch (SQLException e) {

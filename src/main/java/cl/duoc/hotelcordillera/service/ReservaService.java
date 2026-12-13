@@ -71,7 +71,7 @@ public class ReservaService {
     }
     public void actualizarEstadoReserva(String codigo, EstadoReserva estado) {
         Reserva reserva = reservaDAO.obtenerPorCodigo(codigo);
-        reserva.setEstado(estado);
+        reserva.cambiarEstado(estado);
         reservaDAO.actualizarEstado(codigo, estado);
     }
     // ===============================================

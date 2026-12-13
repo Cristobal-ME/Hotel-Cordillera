@@ -9,7 +9,7 @@ public abstract class Reserva {
     // ===============================================
     private Huesped huesped;
     private String codigo;
-    private EstadoReserva estado;
+    private EstadoReserva estado = EstadoReserva.SOLICITADA;
     private LocalDate fechaIngreso;
     private LocalDate fechaSalida;
     private int cantidadHuesped;
@@ -61,28 +61,10 @@ public abstract class Reserva {
         if (estado == null) {
             throw new IllegalArgumentException("El estado no puede estar vacío");
         }
-        switch (this.estado) {
-            case SOLICITADA -> {
-                if (estado != EstadoReserva.CONFIRMADA) {
-                    throw new IllegalArgumentException("Una reserva solicitada solo puede confirmarse");
-                }
-            }
-            case CONFIRMADA -> {
-                if (estado != EstadoReserva.EN_CURSO) {
-                    throw new IllegalArgumentException("Una reserva confirmada solo puede mantenerse en curso");
-                }
-            }
-            case EN_CURSO -> {
-                if (estado != EstadoReserva.FINALIZADA) {
-                    throw new IllegalArgumentException("Una reserva en curso solo puede finalizarse");
-                }
-            }
-            case FINALIZADA -> {
-                throw new IllegalArgumentException("Una reserva finalizada no puede cambiar de estado");
-            }
-        }
+
         this.estado = estado;
     }
+
     public void setFechaIngreso (LocalDate fechaIngreso) {
         if (fechaIngreso == null) {
             throw new IllegalArgumentException("Se debe ingresar una fecha de ingreso");
@@ -125,6 +107,34 @@ public abstract class Reserva {
     // ===============================================
     // MÉTODOS AUXILIARES
     // ===============================================
+    public void cambiarEstado(EstadoReserva nuevoEstado) {
+        if (nuevoEstado == null) {
+            throw new IllegalArgumentException("El estado no puede estar vacío");
+        }
+
+        switch (this.estado) {
+            case SOLICITADA -> {
+                if (nuevoEstado != EstadoReserva.CONFIRMADA) {
+                    throw new IllegalArgumentException("Una reserva solicitada solo puede confirmarse");
+                }
+            }
+            case CONFIRMADA -> {
+                if (nuevoEstado != EstadoReserva.EN_CURSO) {
+                    throw new IllegalArgumentException("Una reserva confirmada solo puede mantenerse en curso");
+                }
+            }
+            case EN_CURSO -> {
+                if (nuevoEstado != EstadoReserva.FINALIZADA) {
+                    throw new IllegalArgumentException("Una reserva en curso solo puede finalizarse");
+                }
+            }
+            case FINALIZADA -> {
+                throw new IllegalArgumentException("Una reserva finalizada no puede cambiar de estado");
+            }
+        }
+
+        this.estado = nuevoEstado;
+    }
     /**
      * Calcula la cantidad de noches, basandose en
      * la fecha de inicio y de salida de la reserva.
