@@ -38,7 +38,7 @@ public interface ReservaDAO {
      * @throws PersistenciaException Si no es posible eliminar
      * la reserva de la base de datos
      */
-    void eliminarReserva(int id) throws PersistenciaException;
+    void eliminarReserva(String codigo) throws PersistenciaException;
 
     Reserva obtenerPorCodigo (String codigo) throws PersistenciaException;
 

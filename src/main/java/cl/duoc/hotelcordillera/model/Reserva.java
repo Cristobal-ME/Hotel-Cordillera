@@ -7,7 +7,6 @@ public abstract class Reserva {
     // ===============================================
     // ATRIBUTOS
     // ===============================================
-    private int id;
     private Huesped huesped;
     private String codigo;
     private EstadoReserva estado;
@@ -20,11 +19,10 @@ public abstract class Reserva {
     // ===============================================
     // CONSTRUCTOR
     // ===============================================
-    public Reserva (String codigo, Huesped huesped, EstadoReserva estado, LocalDate fechaIngreso, LocalDate fechaSalida,
+    public Reserva (String codigo, Huesped huesped, LocalDate fechaIngreso, LocalDate fechaSalida,
                     int cantidadHuesped, int numeroHabitacion, int cantidadCamas) {
         setCodigo(codigo);
         setHuesped(huesped);
-        setEstado(estado);
         setFechaIngreso(fechaIngreso);
         setFechaSalida(fechaSalida);
         setCantidadHuesped(cantidadHuesped);
@@ -35,7 +33,6 @@ public abstract class Reserva {
     // ===============================================
     // GETTERS
     // ===============================================
-    public int getId() {return id;}
     public String getCodigo () {return codigo;}
     public Huesped getHuesped() {return huesped;}
     public EstadoReserva getEstado() {return estado;}
@@ -48,7 +45,6 @@ public abstract class Reserva {
     // ===============================================
     // SETTERS
     // ===============================================
-    public void setId(int id) {this.id = id;}
     public void setCodigo (String codigo) {
         if (codigo == null || codigo.trim().isEmpty()) {
             throw new IllegalArgumentException("El codigo no puede estar vacio.");

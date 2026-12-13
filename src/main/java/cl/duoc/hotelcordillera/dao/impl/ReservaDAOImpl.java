@@ -23,27 +23,27 @@ public class ReservaDAOImpl implements ReservaDAO {
     // =============================================
     /** Instrucción SQL para recuperar todas las reservas de la base de datos */
     private static final String SQL_OBTENER_TODOS =
-            "SELECT r.id, h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, "
+            "SELECT h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, "
             +"r.cantidad_huesped, r.nro_habitacion, r.cantidad_camas, r.tipo_cama, r.cama_adicional "
             +"FROM reserva r JOIN tipo_reserva t ON t.id_tipo = r.id_tipo "
             +"INNER JOIN huesped h ON h.id_huesped = r.id_huesped "
-            +"ORDER BY r.id";
+            +"ORDER BY r.codigo";
     /** Instrucción SQL para insertar una reserva en la base de datos <p>
      *  Utiliza el nombre del tipo de reserva para asociar el id_tipo*/
     private static final String SQL_INSERTAR_RESERVA =
-            "INSERT INTO reserva (id_tipo, id_huesped, codigo, estado, fecha_ingreso, fecha_salida, "
+            "INSERT INTO reserva (id_tipo, id_huesped, codigo, fecha_ingreso, fecha_salida, "
             +"cantidad_huesped, nro_habitacion, cantidad_camas, tipo_cama, cama_adicional) "
-            +"VALUES ((SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            +"VALUES ((SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     /** Instrucción SQL para actualizar los datos de una reserva por su id<p>
      *  No actualiza el id, estado de la reserva ni huésped asociado*/
     private static final String SQL_ACTUALIZAR_RESERVA =
-            "UPDATE reserva SET codigo = ?, fecha_ingreso = ?, fecha_salida = ?, "
+            "UPDATE reserva SET fecha_ingreso = ?, fecha_salida = ?, "
             +"cantidad_huesped = ?, nro_habitacion = ?, cantidad_camas = ?, "
             +"tipo_cama = ?, cama_adicional = ? "
-            +"WHERE id = ?";
+            +"WHERE codigo = ?";
     /** Instrucción SQL para eliminar una resera por su id*/
     private static final String SQL_ELIMINAR_RESERVA =
-            "DELETE FROM reserva WHERE id = ?";
+            "DELETE FROM reserva WHERE codigo = ?";
     /** Instrucción SQL para buscar una reserva por su codigo asociado */
     private static final String SQL_OBTENER_RESERVA =
             "SELECT r.id, h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, "
@@ -84,15 +84,14 @@ public class ReservaDAOImpl implements ReservaDAO {
                 Reserva reserva;
                 if (ReservaIndividual.TIPO.equals(tipo)) {
                     TipoCama tipoCama = TipoCama.valueOf(rs.getString("tipo_cama"));
-                    reserva = new ReservaIndividual(codigo, huesped, estado, fechaIngreso, fechaSalida,
+                    reserva = new ReservaIndividual(codigo, huesped, fechaIngreso, fechaSalida,
                             cantidadHuesped, nroHabitacion, cantidadCamas, tipoCama);
                 } else if (ReservaFamiliar.TIPO.equals(tipo)) {
-                    reserva = new ReservaFamiliar(codigo, huesped, estado, fechaIngreso, fechaSalida,
+                    reserva = new ReservaFamiliar(codigo, huesped, fechaIngreso, fechaSalida,
                             cantidadHuesped, nroHabitacion, cantidadCamas, rs.getBoolean("cama_adicional"));
                 } else {
                     throw new PersistenciaException("Tipo de reserva no identificada");
                 }
-                reserva.setId(rs.getInt("id"));
                 reservas.add(reserva);
             }
         } catch (SQLException e) {
@@ -105,16 +104,15 @@ public class ReservaDAOImpl implements ReservaDAO {
     @Override
     public void insertarReserva(Reserva reserva, Connection conexion) throws PersistenciaException {
         try (PreparedStatement ps = conexion.prepareStatement(SQL_INSERTAR_RESERVA)) {
-            ps.setString(1, reserva.getTipo());
-            ps.setInt(2, reserva.getHuesped().getId());
-            ps.setString(3, reserva.getCodigo());
-            ps.setString(4, reserva.getEstado().name());
-            ps.setDate(5, java.sql.Date.valueOf(reserva.getFechaIngreso()));
+            ps.setString(1, reserva.getCodigo());
+            ps.setString(2, reserva.getTipo());
+            ps.setInt(3, reserva.getHuesped().getId());
+            ps.setDate(4, java.sql.Date.valueOf(reserva.getFechaIngreso()));
             ps.setDate(6, java.sql.Date.valueOf(reserva.getFechaSalida()));
-            ps.setInt(7, reserva.getCantidadHuesped());
-            ps.setInt(8, reserva.getNumeroHabitacion());
-            ps.setInt(9, reserva.getCantidadCamas());
-            asignarDatosReserva(ps, 10, reserva);
+            ps.setInt(6, reserva.getCantidadHuesped());
+            ps.setInt(7, reserva.getNumeroHabitacion());
+            ps.setInt(8, reserva.getCantidadCamas());
+            asignarDatosReserva(ps, 9, reserva);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new PersistenciaException("No fue posible insertar la reserva en la base de datos", e);
@@ -127,14 +125,13 @@ public class ReservaDAOImpl implements ReservaDAO {
         int filasModificadas;
         try (Connection conn = conectar();
         PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_RESERVA)) {
-            ps.setString(1, reserva.getCodigo());
-            ps.setDate(2, java.sql.Date.valueOf(reserva.getFechaIngreso()));
-            ps.setDate(3, java.sql.Date.valueOf(reserva.getFechaSalida()));
-            ps.setInt(4, reserva.getCantidadHuesped());
-            ps.setInt(5, reserva.getNumeroHabitacion());
-            ps.setInt(6, reserva.getCantidadCamas());
-            asignarDatosReserva(ps, 7, reserva);
-            ps.setInt(9, reserva.getId());
+            ps.setDate(1, java.sql.Date.valueOf(reserva.getFechaIngreso()));
+            ps.setDate(2, java.sql.Date.valueOf(reserva.getFechaSalida()));
+            ps.setInt(3, reserva.getCantidadHuesped());
+            ps.setInt(4, reserva.getNumeroHabitacion());
+            ps.setInt(5, reserva.getCantidadCamas());
+            asignarDatosReserva(ps, 6, reserva);
+            ps.setString(8, reserva.getCodigo());
             filasModificadas = ps.executeUpdate();
         } catch (SQLException e) {
             throw new PersistenciaException("No fue posible modificar la reserva", e);
@@ -146,11 +143,11 @@ public class ReservaDAOImpl implements ReservaDAO {
 
     // Metodo de eliminacion
     @Override
-    public void eliminarReserva(int id) throws PersistenciaException {
+    public void eliminarReserva(String codigo) throws PersistenciaException {
         int filasEliminadas;
         try (Connection conn = conectar();
         PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_RESERVA)) {
-            ps.setInt(1, id);
+            ps.setString(1, codigo);
             filasEliminadas = ps.executeUpdate();
         } catch (SQLException e) {
             throw new PersistenciaException("No fue posible eliminar la reserva", e);
@@ -178,10 +175,10 @@ public class ReservaDAOImpl implements ReservaDAO {
                     Reserva reserva;
                     if (ReservaIndividual.TIPO.equals(tipo)) {
                         TipoCama tipoCama = TipoCama.valueOf(rs.getString("tipo_cama"));
-                        reserva = new ReservaIndividual(codigo, huesped, estado, fechaIngreso, fechaSalida,
+                        reserva = new ReservaIndividual(codigo, huesped, fechaIngreso, fechaSalida,
                                 cantidadHuesped, nroHabitacion, cantidadCamas, tipoCama);
                     } else if (ReservaFamiliar.TIPO.equals(tipo)) {
-                        reserva = new ReservaFamiliar(codigo, huesped, estado, fechaIngreso, fechaSalida,
+                        reserva = new ReservaFamiliar(codigo, huesped, fechaIngreso, fechaSalida,
                                 cantidadHuesped, nroHabitacion, cantidadCamas, rs.getBoolean("cama_adicional"));
                     } else {
                         throw new PersistenciaException("Tipo de reserva no identificada");
