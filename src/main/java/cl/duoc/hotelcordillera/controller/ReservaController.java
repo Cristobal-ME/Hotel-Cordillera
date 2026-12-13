@@ -134,6 +134,8 @@ public class ReservaController {
                 TipoCama.MATRIMONIAL.name()
         ));
 
+        cmbTipoReserva.setOnAction(event -> promTexCampos());
+
         cmbTipoReserva.valueProperty().addListener((obs,
                                                     oldVal, newVal) -> mostrarTipoReserva(newVal));
 
@@ -436,5 +438,24 @@ public class ReservaController {
         alert.setHeaderText(null);
         alert.setContentText(mensaje);
         alert.showAndWait();
+    }
+
+    //Prom text campos
+    private void promTexCampos(){
+        String tipo = cmbTipoReserva.getValue();
+
+        if (tipo == null) {
+            return;
+        }
+
+        if (ReservaIndividual.TIPO.equals(tipo)) {
+            txtCantidadHuespedes.setPromptText("1 o 2 Huespedes");
+            txtCantidadCamas.setPromptText("1 o 2 Camas");
+        }
+
+        if (ReservaFamiliar.TIPO.equals(tipo)) {
+            txtCantidadHuespedes.setPromptText("2 o 5 Huespedes");
+            txtCantidadCamas.setPromptText("2 o 4 Camas");
+        }
     }
 }
