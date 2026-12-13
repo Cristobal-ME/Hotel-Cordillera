@@ -52,11 +52,11 @@ public class ReservaService {
         validarReserva(reserva);
         reservaDAO.actualizarReserva(reserva);
     }
-    public void eliminarReserva(int id) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("El ID de la reserva no es válido");
+    public void eliminarReserva(String codigo) {
+        if (codigo == null) {
+            throw new IllegalArgumentException("El codigo de la reserva no es válido");
         }
-        reservaDAO.eliminarReserva(id);
+        reservaDAO.eliminarReserva(codigo);
     }
     public void actualizarEstadoReserva(String codigo, EstadoReserva estado) {
         Reserva reserva = reservaDAO.obtenerPorCodigo(codigo);
