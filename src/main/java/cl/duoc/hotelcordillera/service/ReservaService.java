@@ -18,7 +18,13 @@ public class ReservaService {
     // ===============================================
     private ReservaDAOImpl reservaDAO;
     private HuespedDAOImpl huespedDAO;
-    private HuespedService huespedService;
+    private final HuespedService huespedService;
+    // ===============================================
+    // ATRIBUTO DE ACCESO
+    // ===============================================
+    public ReservaService() {
+        this.huespedService = new HuespedService();
+    }
     // ===============================================
     // MÉTODOS CON DAO VALIDADO
     // ===============================================
