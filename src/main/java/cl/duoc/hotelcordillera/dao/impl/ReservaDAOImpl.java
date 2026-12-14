@@ -38,8 +38,7 @@ public class ReservaDAOImpl implements ReservaDAO {
     /** Instrucción SQL para actualizar los datos de una reserva por su id<p>
      *  No actualiza el id, estado de la reserva ni huésped asociado*/
     private static final String SQL_ACTUALIZAR_RESERVA =
-            "UPDATE reserva SET fecha_ingreso = ?, fecha_salida = ?, "
-            +"cantidad_huesped = ?, nro_habitacion = ?, cantidad_camas = ?, "
+            "UPDATE reserva SET cantidad_huesped = ?, nro_habitacion = ?, cantidad_camas = ?, "
             +"tipo_cama = ?, cama_adicional = ? "
             +"WHERE codigo = ?";
     /** Instrucción SQL para eliminar una resera por su id*/
