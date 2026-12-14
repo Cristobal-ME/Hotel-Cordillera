@@ -37,4 +37,6 @@ public interface HuespedDAO {
      * el huesped de la base de datos
      */
     void eliminarHuesped(int id) throws PersistenciaException;
+
+    Huesped obtenerPorRut(String rut, Connection conexion) throws PersistenciaException;
 }

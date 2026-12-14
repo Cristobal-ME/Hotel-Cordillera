@@ -87,7 +87,7 @@
 
                        <Label text="Código:" GridPane.columnIndex="0" GridPane.rowIndex="0"/>
 
-                       <TextField fx:id="txtCodigo" GridPane.columnIndex="0" GridPane.rowIndex="1" promptText="RES-Año-Num"/>
+                       <TextField fx:id="txtCodigo" GridPane.columnIndex="0" GridPane.rowIndex="1" promptText="RES-AAAA-NNNN"/>
 
                        <Label text="Fecha de ingreso:" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
@@ -138,7 +138,10 @@
 
             </TitledPane>
 
-            <Button text="Registrar" prefWidth="120.0" onAction="#onRegistrar"/>
+            <HBox spacing="10">
+                <Button fx:id="btnRegistrar" text="Registrar" prefWidth="120.0" onAction="#onRegistrar"/>
+                <Button fx:id="btnCancelar" text="Cancelar" prefWidth="120" onAction="#onCancelar"/>
+            </HBox>
 
         </VBox>
 
@@ -150,7 +153,7 @@
 
                     <TableColumn text="Codigo" fx:id="colCodigo"/>
                     <TableColumn text="Tipo" fx:id="colTipo"/>
-                    <TableColumn text="Nombre" fx:id="colNombre"/>
+                    <TableColumn text="ID huésped" fx:id="colIdHuesped"/>
                     <TableColumn text="Ingreso" fx:id="colIngreso"/>
                     <TableColumn text="Salida" fx:id="colSalida"/>
                     <TableColumn text="N° Habitacion" fx:id="colNhabitacion" prefWidth="100"/>
@@ -163,13 +166,10 @@
             </TableView>
 
             <HBox spacing="15.0" fx:id="seccionBotones">
-
                 <Button text="Editar" prefWidth="120.0" onAction="#onEditar"/>
-
                 <Button text="Eliminar" prefWidth="120.0" onAction="#onEliminar"/>
-
                 <Button text="Cambiar estado" prefWidth="120.0" onAction="#onCambiarEstado"/>
-
+                <Button text="Limpiar" prefWidth="120" onAction="#onLimpiar"/>
             </HBox>
 
         </VBox>

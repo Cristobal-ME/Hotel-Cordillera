@@ -15,11 +15,13 @@ public class HuespedDAOImpl implements HuespedDAO {
     // =============================================
     // INSTRUCCIONES SQL
     // =============================================
-    private static final String SQL_OBTENER_HUESPED =
-            "SELECT h.id_huesped, h.rut, h.nombre_completo, "
-            +"h.telefono, h.correo "
-            +"FROM huesped h "
-            +"WHERE h.id_huesped = ?";
+    private static final String SQL_OBTENER_HUESPED_POR_ID =
+            """
+            SELECT h.id_huesped, h.rut, h.nombre_completo, 
+            h.telefono, h.correo 
+            FROM huesped h 
+            WHERE h.id_huesped = ?
+            """;
     private static final String SQL_INSERTAR_HUESPED =
             "INSERT INTO huesped (rut, nombre_completo, telefono, correo) "
             +"VALUES (?, ?, ?, ?)";
@@ -28,6 +30,8 @@ public class HuespedDAOImpl implements HuespedDAO {
             +"WHERE id = ?";
     private static final String SQL_ELIMINAR_HUESPED =
             "DELETE FROM huesped WHERE id = ?";
+    private static final   String SQL_OBTENER_HUESPED_POR_RUT =
+            "SELECT * FROM huesped WHERE rut = ?";
     // =============================================
     // METODOS SQL
     // =============================================
@@ -44,7 +48,7 @@ public class HuespedDAOImpl implements HuespedDAO {
     public Huesped obtenerPorID(int id) throws PersistenciaException {
         Huesped huesped = null;
         try (Connection conn = conectar();
-             PreparedStatement ps = conn.prepareStatement(SQL_OBTENER_HUESPED)) {
+             PreparedStatement ps = conn.prepareStatement(SQL_OBTENER_HUESPED_POR_ID)) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -116,4 +120,27 @@ public class HuespedDAOImpl implements HuespedDAO {
             throw new PersistenciaException("No fue posible eliminar el huesped: No existe en la base de datos");
         }
     }
+
+    @Override
+    public Huesped obtenerPorRut(String rut, Connection conexion) throws PersistenciaException {
+        try (PreparedStatement ps = conexion.prepareStatement(SQL_OBTENER_HUESPED_POR_RUT)) {
+            ps.setString(1, rut);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Huesped huesped = new Huesped(rs.getString("rut"),
+                            rs.getString("nombre_completo"),
+                            rs.getString("telefono"),
+                            rs.getString("correo"));
+                    huesped.setId(rs.getInt("id_huesped"));
+                    return huesped;
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error al buscar huésped por RUT", e
+            );
+        }
+        return null;
+    }
+
 }

@@ -35,16 +35,26 @@ public class ReservaService {
     public List<Reserva> obtenerTodas() {
         return reservaDAO.obtenerReservas();
     }
+
     public void registrarReserva(Reserva reserva) {
         validarReserva(reserva);
         huespedService.validarHuesped(reserva.getHuesped());
         try (Connection conexion = ConexionBD.getConnection()) {
-            System.out.println(conexion.getCatalog());
             conexion.setAutoCommit(false);
             try {
                 Huesped huesped = reserva.getHuesped();
-                int id = huespedDAO.insertarHuesped(huesped, conexion);
-                huesped.setId(id);
+                // Buscar huésped por RUT
+                Huesped existente = huespedDAO.obtenerPorRut(huesped.getRut(), conexion);
+                if (existente != null) {
+                    // Reutilizar el ID del huésped existente
+                    huesped.setId(existente.getId());
+                } else {
+                    // Registrar huésped nuevo
+                    int id = huespedDAO.insertarHuesped(huesped, conexion);
+                    huesped.setId(id);
+                }
+                validarDisponibilidad(reserva, conexion);
+                validarLimiteReservas(reserva, conexion);
                 reservaDAO.insertarReserva(reserva, conexion);
                 conexion.commit();
             } catch (SQLException | RuntimeException e) {
@@ -56,7 +66,9 @@ public class ReservaService {
                 throw e;
             }
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible insertar la reserva con el huésped", e);
+            throw new PersistenciaException(
+                    "No fue posible insertar la reserva con el huésped", e
+            );
         }
     }
     public void actualizarReserva(Reserva reserva) {
@@ -73,6 +85,63 @@ public class ReservaService {
         Reserva reserva = reservaDAO.obtenerPorCodigo(codigo);
         reserva.cambiarEstado(estado);
         reservaDAO.actualizarEstado(codigo, estado);
+    }
+    private void validarDisponibilidad(Reserva reserva, Connection conexion)
+            throws PersistenciaException {
+
+        boolean ocupada = reservaDAO.existeReservaEnFechas(
+                reserva.getNumeroHabitacion(),
+                reserva.getFechaIngreso(),
+                reserva.getFechaSalida(),
+                conexion
+        );
+
+        if (ocupada) {
+            throw new IllegalArgumentException(
+                    "La habitación seleccionada no está disponible "
+                            + "para las fechas indicadas."
+            );
+        }
+    }
+
+    private void validarLimiteReservas(Reserva reserva, Connection conexion) {
+        int limite;
+        String tipo;
+        if (reserva instanceof ReservaIndividual) {
+            limite = 10;
+            tipo = "INDIVIDUAL";
+        } else if (reserva instanceof ReservaFamiliar) {
+            limite = 5;
+            tipo = "FAMILIAR";
+        } else {
+            throw new IllegalArgumentException(
+                    "Tipo de reserva no válido"
+            );
+        }
+        int cantidad = reservaDAO.contarReservasActivasPorTipo(
+                reserva.getHuesped().getId(),
+                tipo,
+                conexion
+        );
+        if (cantidad >= limite) {
+            throw new IllegalArgumentException(
+                    "El huésped alcanzó el límite de "
+                            + limite + " reservas " + tipo.toLowerCase()
+                            + " sin finalizar."
+            );
+        }
+    }
+    public double calcularCostoFinal(Reserva reserva)
+            throws PersistenciaException {
+        int cantidadReservas = reservaDAO.contarReservasPorHuesped(
+                reserva.getHuesped().getId()
+        );
+        return reserva.calcularCostoFinal(cantidadReservas);
+    }
+    public int contarReservasPorHuesped(int idHuesped)
+            throws PersistenciaException {
+
+        return reservaDAO.contarReservasPorHuesped(idHuesped);
     }
     // ===============================================
     // VALIDACIÓN GENERAL

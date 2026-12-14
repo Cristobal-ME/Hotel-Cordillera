@@ -144,4 +144,14 @@ public abstract class Reserva {
         long noches = ChronoUnit.DAYS.between(this.getFechaIngreso(), this.getFechaSalida());
         return (int) noches;
     }
+
+    public double calcularCostoFinal(int cantidadReservas) {
+        double costoBase = calcularCostoReserva();
+
+        if (cantidadReservas >= 3) {
+            return costoBase * 0.90;
+        }
+
+        return costoBase;
+    }
 }

@@ -19,6 +19,9 @@ import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 
 public class ReservaController {
@@ -64,13 +67,20 @@ public class ReservaController {
     @FXML private TableView<Reserva> tableViewReserva;
     @FXML private TableColumn<Reserva, String> colCodigo;
     @FXML private TableColumn<Reserva, String> colTipo;
-    @FXML private TableColumn<Reserva, String> colNombre;
+    @FXML private TableColumn<Reserva, Integer> colIdHuesped;
     @FXML private TableColumn<Reserva, LocalDate> colIngreso;
     @FXML private TableColumn<Reserva, LocalDate> colSalida;
     @FXML private TableColumn<Reserva, Integer> colNhabitacion;
     @FXML private TableColumn<Reserva, Integer> colNhuespedes;
     @FXML private TableColumn<Reserva, String> colEstado;
     @FXML private TableColumn<Reserva, Double> colCosto;
+    private Reserva reservaEnEdicion;
+    private Map<Integer, Integer> reservasPorHuesped = new HashMap<>();
+    // =============================================
+    // ATRIBUTOS BOTONES
+    // =============================================
+    @FXML private Button btnRegistrar;
+    @FXML private Button btnCancelar;
     // =============================================
     // LISTA DE RESERVAS
     // =============================================
@@ -93,29 +103,51 @@ public class ReservaController {
                 TipoCama.MATRIMONIAL.name()
         ));
         cmbTipoReserva.setOnAction(event -> promTexCampos());
-        ocultarCampos();
         cmbTipoReserva.setOnAction(event -> cambiarCampos());
 
         colCodigo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCodigo()));
         colTipo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getTipo()));
-        colNombre.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getHuesped().getNombre()));
+        colIdHuesped.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getHuesped().getId()));
         colIngreso.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getFechaIngreso()));
         colSalida.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getFechaSalida()));
         colNhabitacion.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getNumeroHabitacion()));
         colNhuespedes.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCantidadHuesped()));
         colEstado.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getEstado().name()));
-        colCosto.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().calcularCostoReserva()));
+        colCosto.setCellValueFactory(r -> {
+            Reserva reserva = r.getValue();
+            int idHuesped = reserva.getHuesped().getId();
+            int cantidad = reservasPorHuesped.getOrDefault(idHuesped, 0);
+            return new SimpleObjectProperty<>(
+                    reserva.calcularCostoFinal(cantidad)
+            );
+        });
         cargarTabla();
+        ocultarCampos();
+        limpiarCampos();
     }
     // =============================================
     // CARGAR RESERVAS EN LA BASE DE DATOS
     // =============================================
     private void cargarTabla() {
         try {
-            tableViewReserva.setItems(FXCollections.observableArrayList(reservaService.obtenerTodas()));
+            listaReservas.setAll(reservaService.obtenerTodas());
+            reservasPorHuesped.clear();
+            for (Reserva reserva : listaReservas) {
+                int idHuesped = reserva.getHuesped().getId();
+
+                if (!reservasPorHuesped.containsKey(idHuesped)) {
+                    int cantidad = reservaService.contarReservasPorHuesped(idHuesped);
+                    reservasPorHuesped.put(idHuesped, cantidad);
+                }
+            }
+            tableViewReserva.setItems(listaReservas);
         } catch (PersistenciaException e) {
-            tableViewReserva.getItems().clear();
-            mostrarAlerta(Alert.AlertType.WARNING, "Advertencia", "Error al obtener las reservas");
+            listaReservas.clear();
+            mostrarAlerta(
+                    Alert.AlertType.WARNING,
+                    "Advertencia",
+                    "Error al obtener las reservas"
+            );
         }
     }
     // =============================================
@@ -133,16 +165,26 @@ public class ReservaController {
     // =============================================
     @FXML
     private void onRegistrar() {
-        if (!validarCampos()) {return;}
         try {
+            if (!validarCampos()) {
+                return;
+            }
             Huesped huesped = crearHuespedDesdeFormulario();
-            Reserva reserva = crearReservaDesdeFormulario(huesped );
-            reservaService.registrarReserva(reserva);
+            Reserva reserva = crearReservaDesdeFormulario(huesped);
+            if (reservaEnEdicion == null) {
+                reservaService.registrarReserva(reserva);
+                mostrarAlerta(Alert.AlertType.INFORMATION,
+                        "Éxito", "Reserva registrada exitosamente");
+            } else {
+                reservaService.actualizarReserva(reserva);
+                mostrarAlerta(Alert.AlertType.INFORMATION,
+                        "Éxito", "Reserva modificada exitosamente");
+            }
             cargarTabla();
             limpiarCampos();
-            mostrarAlerta(Alert.AlertType.INFORMATION, "Registro",
-                    "Reserva registrada correctamente.");
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
+        } catch (PersistenciaException e) {
             mostrarAlerta(Alert.AlertType.ERROR, "Error", e.getMessage());
         }
     }
@@ -151,55 +193,43 @@ public class ReservaController {
     // =============================================
     @FXML
     private void onEditar() {
-        Reserva reservaSeleccionada = tableViewReserva.getSelectionModel().getSelectedItem();
-        if (reservaSeleccionada == null) {
+        Reserva seleccionada = tableViewReserva.getSelectionModel().getSelectedItem();
+        if (seleccionada == null) {
             mostrarAlerta(Alert.AlertType.WARNING, "Editar",
                     "Selecciona una reserva en la tabla.");
             return;
         }
+        reservaEnEdicion = seleccionada;
+        asignarDatosEnCampos(reservaEnEdicion);
         desactivarCamposModificacion();
-        if (validarDatosModificados()) {
-            try {
-                int huespedes = Integer.parseInt(txtCantidadHuespedes.getText().trim());
-                int numerohabitacion = Integer.parseInt(txtNumeroHabitacion.getText().trim());
-                int cantidadCamas = Integer.parseInt(txtCantidadCamas.getText().trim());
-
-                if (reservaSeleccionada instanceof ReservaIndividual reservaIndividual) {
-                    reservaIndividual.setCantidadHuesped(huespedes);
-                    reservaIndividual.setNumeroHabitacion(numerohabitacion);
-                    reservaIndividual.setCantidadCamas(cantidadCamas);
-                    TipoCama tipo = TipoCama.valueOf(cmbTipoCama.getValue());
-                    reservaIndividual.setTipoCama(tipo);
-                    reservaService.actualizarReserva(reservaIndividual);
-                } else if (reservaSeleccionada instanceof ReservaFamiliar reservaFamiliar) {
-                    reservaFamiliar.setCantidadHuesped(huespedes);
-                    reservaFamiliar.setNumeroHabitacion(numerohabitacion);
-                    reservaFamiliar.setCantidadCamas(cantidadCamas);
-                    reservaFamiliar.setCamaAdicional(chkCamaAdicional.isSelected());
-                    reservaService.actualizarReserva(reservaFamiliar);
-                }
-                cargarTabla();
-                mostrarAlerta(Alert.AlertType.INFORMATION, "Exito", "Reserva modificada exitosamente");
-
-            } catch (PersistenciaException e) {
-                mostrarAlerta(Alert.AlertType.WARNING, "Error", "No se pudo modificar la reserva");
-            }
-        }
+        btnRegistrar.setText("Guardar cambios");
+        btnCancelar.setDisable(false);
+        btnCancelar.setVisible(true);
     }
     // =============================================
     // BOTONES: MÉTODO DE MODIFICACIÓN DE RESERVA
-    // AUXILIAR: VALIDACIÓN DE DATOS MODIFICADOS
+    // AUXILIAR: ASIGNAR DATOS EN CAMPOS
     // =============================================
-    private boolean validarDatosModificados() {
-        try {
-            int huespedes = Integer.parseInt(txtCantidadHuespedes.getText().trim());
-            int numerohabitacion = Integer.parseInt(txtNumeroHabitacion.getText().trim());
-            int cantidadCamas = Integer.parseInt(txtCantidadCamas.getText().trim());
-
-        } catch (NumberFormatException e) {
-            mostrarAlerta(Alert.AlertType.WARNING,"Error", "Debes ingresar un valor numerico");
+    private void asignarDatosEnCampos(Reserva reserva) {
+        //Asignar datos de huesped
+        txtRut.setText(reserva.getHuesped().getRut());
+        txtNombre.setText(reserva.getHuesped().getNombre());
+        txtTelefono.setText(reserva.getHuesped().getTelefono());
+        txtCorreo.setText(reserva.getHuesped().getCorreo());
+        //Asignar datos reserva
+        cmbTipoReserva.setValue(reserva.getTipo());
+        txtCodigo.setText(reserva.getCodigo());
+        dtFechaIngreso.setValue(reserva.getFechaIngreso());
+        dtFechaSalida.setValue(reserva.getFechaSalida());
+        txtCantidadHuespedes.setText(Integer.toString(reserva.getCantidadHuesped()));
+        txtNumeroHabitacion.setText(Integer.toString(reserva.getNumeroHabitacion()));
+        txtCantidadCamas.setText(Integer.toString(reserva.getCantidadCamas()));
+        //Asignar datos tipos reserva
+        if(reserva instanceof ReservaIndividual reservaI) {
+            cmbTipoCama.setValue(reservaI.getTipoCama().name());
+        } else if (reserva instanceof ReservaFamiliar reservaF) {
+            chkCamaAdicional.setSelected(reservaF.isCamaAdicional());
         }
-        return true;
     }
     // =============================================
     // BOTONES: MÉTODO DE MODIFICACIÓN DE RESERVA
@@ -212,6 +242,14 @@ public class ReservaController {
         txtCodigo.setDisable(true);
         dtFechaSalida.setDisable(true);
         dtFechaIngreso.setDisable(true);
+    }
+    // =============================================
+    // BOTONES: MÉTODO DE CANCELACIÓN DE RESERVA
+    // =============================================
+    @FXML
+    private void onCancelar() {
+        limpiarCampos();
+        mostrarAlerta(Alert.AlertType.INFORMATION, "Edición", "Edición cancelada");
     }
     // =============================================
     // BOTONES: MÉTODO DE ELIMINACIÓN DE RESERVA
@@ -254,6 +292,11 @@ public class ReservaController {
             return;
         }
          try {
+             if (siguenteEstado(seleccionada) == null) {
+                 mostrarAlerta(Alert.AlertType.INFORMATION, "Cambiar estado",
+                         "La reserva ya se encuentra finalizada");
+                 return;
+             }
              reservaService.actualizarEstadoReserva(seleccionada.getCodigo(), siguenteEstado(seleccionada));
              cargarTabla();
              mostrarAlerta(Alert.AlertType.INFORMATION, "Cambio de estado",
@@ -268,7 +311,6 @@ public class ReservaController {
     // =============================================
     public EstadoReserva siguenteEstado(Reserva seleccionada) {
         EstadoReserva estado = seleccionada.getEstado();
-
         if (estado.equals(EstadoReserva.SOLICITADA)) {
             return EstadoReserva.CONFIRMADA;
         } else if (estado.equals(EstadoReserva.CONFIRMADA)) {
@@ -280,9 +322,26 @@ public class ReservaController {
         }
     }
     // =============================================
+    // BOTONES: LIMPIEZA DE CAMPOS
+    // =============================================
+    @FXML
+    private void onLimpiar() {
+        limpiarCampos();
+    }
+    // =============================================
     // AUXILIAR: MÉTODO DE VALIDACIÓN DE CAMPOS
     // =============================================
     private boolean validarCampos() {
+        if (txtRut.getText().trim().isEmpty()) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "El rut no puede ser nulo");
+            return false;
+        }
+        if (txtNombre.getText().trim().isEmpty()) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación",
+                    "El nombre no puede ser nulo");
+            return false;
+        }
         if (!txtNombre.getText().trim().matches("^[a-zA-ZáéíóúÁÉÍÓÚñÑ\\s]+$")) {
             mostrarAlerta(Alert.AlertType.WARNING, "Validación",
                     "El nombre solo debe contener letras.");
@@ -290,14 +349,16 @@ public class ReservaController {
             return false;
         }
         //Validar numero
-        if (txtTelefono.getText() == null) {
+        if (txtTelefono.getText().trim().isEmpty()) {
             mostrarAlerta(Alert.AlertType.WARNING, "Validacion",
                     "El telefono no puede ser nulo");
+            return false;
         }
         //Validar correo
-        if (txtCorreo.getText() == null) {
+        if (txtCorreo.getText().trim().isEmpty()) {
             mostrarAlerta(Alert.AlertType.WARNING, "Validacion",
                     "El correo no puede ser nulo");
+            return false;
         }
         //Validar reserva
         String tipo = cmbTipoReserva.getValue();
@@ -397,6 +458,8 @@ public class ReservaController {
     // AUXILIAR: LIMPIEZA DE CAMPOS
     // =============================================
     private void limpiarCampos() {
+        //Activación de campos
+        activarCampos();
         //Datos huésped
         txtRut.clear();
         txtNombre.clear();
@@ -406,7 +469,9 @@ public class ReservaController {
         cmbTipoReserva.getSelectionModel().clearSelection();
         txtCodigo.clear();
         dtFechaIngreso.setValue(null);
+        dtFechaIngreso.getEditor().clear();
         dtFechaSalida.setValue(null);
+        dtFechaSalida.getEditor().clear();
         txtCantidadHuespedes.clear();
         txtNumeroHabitacion.clear();
         txtCantidadCamas.clear();
@@ -416,6 +481,10 @@ public class ReservaController {
         //Selección de tabla
         tableViewReserva.getSelectionModel().clearSelection();
         ocultarCampos();
+        //Botones
+        btnRegistrar.setText("Registrar");
+        btnCancelar.setDisable(true);
+        btnCancelar.setVisible(false);
     }
     // =============================================
     // AUXILIAR: PROMPTEXT SEGUN TIPO RESERVA
@@ -451,5 +520,16 @@ public class ReservaController {
             tpReservaFamiliar.setVisible(false);
             tpReservaFamiliar.setManaged(false);
         }
+    }
+    // =============================================
+    // AUXILIAR: ACTIVACIÓN DE CAMPOS
+    // =============================================
+    private void activarCampos() {
+        tpHuesped.setDisable(false);
+        tpHuesped.getContent().setDisable(false);
+        cmbTipoReserva.setDisable(false);
+        txtCodigo.setDisable(false);
+        dtFechaSalida.setDisable(false);
+        dtFechaIngreso.setDisable(false);
     }
 }

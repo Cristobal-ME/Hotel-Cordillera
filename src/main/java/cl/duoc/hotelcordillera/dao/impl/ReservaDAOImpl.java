@@ -24,35 +24,66 @@ public class ReservaDAOImpl implements ReservaDAO {
     // =============================================
     /** Instrucción SQL para recuperar todas las reservas de la base de datos */
     private static final String SQL_OBTENER_TODOS =
-            "SELECT h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, "
-            +"r.cantidad_huesped, r.nro_habitacion, r.cantidad_camas, r.tipo_cama, r.cama_adicional "
-            +"FROM reserva r JOIN tipo_reserva t ON t.id_tipo = r.id_tipo "
-            +"INNER JOIN huesped h ON h.id_huesped = r.id_huesped "
-            +"ORDER BY r.codigo";
+            """
+            SELECT h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, 
+            r.cantidad_huesped, r.nro_habitacion, r.cantidad_camas, r.tipo_cama, r.cama_adicional 
+            FROM reserva r JOIN tipo_reserva t ON t.id_tipo = r.id_tipo
+            INNER JOIN huesped h ON h.id_huesped = r.id_huesped
+            ORDER BY r.codigo
+            """;
     /** Instrucción SQL para insertar una reserva en la base de datos <p>
      *  Utiliza el nombre del tipo de reserva para asociar el id_tipo*/
     private static final String SQL_INSERTAR_RESERVA =
-            "INSERT INTO reserva (codigo, id_tipo, id_huesped, fecha_ingreso, fecha_salida, "
-            +"cantidad_huesped, nro_habitacion, cantidad_camas, tipo_cama, cama_adicional) "
-            +"VALUES (?, (SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?)";
+            """
+            INSERT INTO reserva (codigo, id_tipo, id_huesped, fecha_ingreso, fecha_salida, 
+            cantidad_huesped, nro_habitacion, cantidad_camas, tipo_cama, cama_adicional) 
+            VALUES (?, (SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?), ?, ?, ?, ?, ?, ?, ?, ?)
+            """;
     /** Instrucción SQL para actualizar los datos de una reserva por su id<p>
      *  No actualiza el id, estado de la reserva ni huésped asociado*/
     private static final String SQL_ACTUALIZAR_RESERVA =
-            "UPDATE reserva SET cantidad_huesped = ?, nro_habitacion = ?, cantidad_camas = ?, "
-            +"tipo_cama = ?, cama_adicional = ? "
-            +"WHERE codigo = ?";
+            """
+            UPDATE reserva SET cantidad_huesped = ?, nro_habitacion = ?, cantidad_camas = ?, 
+            tipo_cama = ?, cama_adicional = ? 
+            WHERE codigo = ?
+            """;
     /** Instrucción SQL para eliminar una resera por su id*/
     private static final String SQL_ELIMINAR_RESERVA =
             "DELETE FROM reserva WHERE codigo = ?";
     /** Instrucción SQL para buscar una reserva por su codigo asociado */
     private static final String SQL_OBTENER_RESERVA =
-            "SELECT r.id, h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, "
-            +"r.cantidad_huesped, r.nro_habitacion, r.cantidad_camas, r.tipo_cama, r.cama_adicional "
-            +"FROM reserva r JOIN tipo_reserva t ON t.id_tipo = r.id_tipo "
-            +"INNER JOIN huesped h ON h.id_huesped = r.id_huesped "
-            +"WHERE codigo = ?";
+            """
+            SELECT h.id_huesped, t.descripcion, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, 
+            r.cantidad_huesped, r.nro_habitacion, r.cantidad_camas, r.tipo_cama, r.cama_adicional 
+            FROM reserva r JOIN tipo_reserva t ON t.id_tipo = r.id_tipo 
+            INNER JOIN huesped h ON h.id_huesped = r.id_huesped 
+            WHERE codigo = ?
+            """;
     private static final String SQL_ACTUALIZAR_ESTADO =
             "UPDATE reserva SET estado = ? WHERE codigo = ?";
+    private static final String SQL_VERIFICAR_HABITACION =
+            """
+            SELECT COUNT(*) 
+            FROM reserva
+            WHERE nro_habitacion = ? 
+            AND estado <> 'CANCELADA' 
+            AND fecha_ingreso < ? 
+            AND fecha_salida > ?
+            """;
+    private static final String SQL_CONTAR_RESERVAS_ACTIVAS =
+            """
+            SELECT COUNT(*)
+            FROM reserva
+            WHERE id_huesped = ?
+            AND tipo_reserva = ?
+            AND estado <> 'FINALIZADA'
+            """;
+    private static final String SQL_CONTAR_RESERVAS_POR_HUESPED =
+            """
+            SELECT COUNT(*)
+            FROM reserva
+            WHERE id_huesped = ?
+            """;
     // =============================================
     // MÉTODOS
     // =============================================
@@ -127,14 +158,12 @@ public class ReservaDAOImpl implements ReservaDAO {
     public void actualizarReserva(Reserva reserva) throws PersistenciaException {
         int filasModificadas;
         try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_RESERVA)) {
-            ps.setDate(1, java.sql.Date.valueOf(reserva.getFechaIngreso()));
-            ps.setDate(2, java.sql.Date.valueOf(reserva.getFechaSalida()));
-            ps.setInt(3, reserva.getCantidadHuesped());
-            ps.setInt(4, reserva.getNumeroHabitacion());
-            ps.setInt(5, reserva.getCantidadCamas());
-            asignarDatosReserva(ps, 6, reserva);
-            ps.setString(8, reserva.getCodigo());
+             PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_RESERVA)) {
+            ps.setInt(1, reserva.getCantidadHuesped());
+            ps.setInt(2, reserva.getNumeroHabitacion());
+            ps.setInt(3, reserva.getCantidadCamas());
+            asignarDatosReserva(ps, 4, reserva);
+            ps.setString(6, reserva.getCodigo());
             filasModificadas = ps.executeUpdate();
         } catch (SQLException e) {
             throw new PersistenciaException("No fue posible modificar la reserva", e);
@@ -149,7 +178,7 @@ public class ReservaDAOImpl implements ReservaDAO {
     public void eliminarReserva(String codigo) throws PersistenciaException {
         int filasEliminadas;
         try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_RESERVA)) {
+             PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_RESERVA)) {
             ps.setString(1, codigo);
             filasEliminadas = ps.executeUpdate();
         } catch (SQLException e) {
@@ -162,14 +191,14 @@ public class ReservaDAOImpl implements ReservaDAO {
     // Metodo para buscar reserva
     public Reserva obtenerPorCodigo(String codigoReserva) throws PersistenciaException {
         try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_OBTENER_RESERVA)) {
+             PreparedStatement ps = conn.prepareStatement(SQL_OBTENER_RESERVA)) {
             ps.setString(1, codigoReserva);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     Huesped huesped = huespedDAO.obtenerPorID(rs.getInt("id_huesped"));
                     String tipo = rs.getString("descripcion");
                     String codigo = rs.getString("codigo");
-                    EstadoReserva estado = EstadoReserva.valueOf("estado");
+                    EstadoReserva estado = EstadoReserva.valueOf(rs.getString("estado"));
                     LocalDate fechaIngreso = rs.getDate("fecha_ingreso").toLocalDate();
                     LocalDate fechaSalida = rs.getDate("fecha_salida").toLocalDate();
                     int cantidadHuesped = rs.getInt("cantidad_huesped");
@@ -186,6 +215,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                     } else {
                         throw new PersistenciaException("Tipo de reserva no identificada");
                     }
+                    reserva.setEstado(estado);
                     return reserva;
                 } else {
                     throw new PersistenciaException("No se encontró la reserva con código (" + codigoReserva +
@@ -193,6 +223,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                 }
             }
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new PersistenciaException("No se pudo obtener la reserva de la base de datos", e);
         }
     }
@@ -200,7 +231,7 @@ public class ReservaDAOImpl implements ReservaDAO {
     public void actualizarEstado(String codigo, EstadoReserva nuevoEstado) {
         int filaModificada;
         try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_ESTADO)) {
+             PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_ESTADO)) {
             ps.setString(1, nuevoEstado.name());
             ps.setString(2, codigo);
             filaModificada = ps.executeUpdate();
@@ -211,8 +242,47 @@ public class ReservaDAOImpl implements ReservaDAO {
             throw new PersistenciaException("No fue posible modificar la reserva: No existe en la base de datos");
         }
     }
+    @Override
+    public boolean existeReservaEnFechas(int numeroHabitacion, LocalDate fechaIngreso, LocalDate fechaSalida, Connection conexion
+    ) throws PersistenciaException {
+        try (PreparedStatement ps = conexion.prepareStatement(SQL_VERIFICAR_HABITACION)) {
+            ps.setInt(1, numeroHabitacion);
+            ps.setDate(2, Date.valueOf(fechaSalida));
+            ps.setDate(3, Date.valueOf(fechaIngreso));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error al consultar disponibilidad", e
+            );
+        }
+        return false;
+    }
+
+    @Override
+    public int contarReservasActivasPorTipo(int idHuesped, String tipoReserva, Connection conexion) throws PersistenciaException {
+        try (PreparedStatement ps = conexion.prepareStatement(SQL_CONTAR_RESERVAS_ACTIVAS)) {
+            ps.setInt(1, idHuesped);
+            ps.setString(2, tipoReserva);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error al contar las reservas activas del huésped", e
+            );
+        }
+        return 0;
+    }
+
+
     // Metodo Auxiliar
-    private void asignarDatosReserva(PreparedStatement ps, int posicion, Reserva reserva) throws SQLException{
+    private void asignarDatosReserva(PreparedStatement ps, int posicion, Reserva reserva) throws SQLException {
         if (reserva instanceof ReservaIndividual reservaI) {
             ps.setString(posicion, reservaI.getTipoCama().name());
             ps.setNull(posicion + 1, Types.NULL);
@@ -220,5 +290,22 @@ public class ReservaDAOImpl implements ReservaDAO {
             ps.setNull(posicion, Types.NULL);
             ps.setBoolean(posicion + 1, reservaF.isCamaAdicional());
         }
+    }
+    @Override
+    public int contarReservasPorHuesped(int idHuesped) throws PersistenciaException {
+        try (Connection conexion = ConexionBD.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(SQL_CONTAR_RESERVAS_POR_HUESPED)) {
+            ps.setInt(1, idHuesped);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException(
+                    "Error al contar las reservas del huésped", e
+            );
+        }
+        return 0;
     }
 }

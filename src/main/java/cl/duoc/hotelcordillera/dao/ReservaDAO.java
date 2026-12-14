@@ -5,6 +5,7 @@ import cl.duoc.hotelcordillera.model.Huesped;
 import cl.duoc.hotelcordillera.model.Reserva;
 
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface ReservaDAO {
@@ -43,4 +44,11 @@ public interface ReservaDAO {
     Reserva obtenerPorCodigo (String codigo) throws PersistenciaException;
 
     void actualizarEstado(String codigo, EstadoReserva nuevoEstado) throws PersistenciaException;
+
+    boolean existeReservaEnFechas(int numeroHabitacion, LocalDate fechaIngreso, LocalDate fechaSalida, Connection conexion
+    ) throws PersistenciaException;
+
+    int contarReservasActivasPorTipo(int idHuesped, String tipoReserva, Connection conexion) throws PersistenciaException;
+
+    int contarReservasPorHuesped(int idHuesped) throws PersistenciaException;
 }
