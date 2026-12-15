@@ -74,6 +74,9 @@ public class ReservaController {
     @FXML private TableColumn<Reserva, Integer> colNhuespedes;
     @FXML private TableColumn<Reserva, String> colEstado;
     @FXML private TableColumn<Reserva, Double> colCosto;
+    // =============================================
+    // ATRIBUTOS ADICIONALES
+    // =============================================
     private Reserva reservaEnEdicion;
     private Map<Integer, Integer> reservasPorHuesped = new HashMap<>();
     // =============================================
@@ -93,18 +96,21 @@ public class ReservaController {
     // =============================================
     @FXML
     public void initialize() {
+        //Establece los tipos de reserva del ComboBox
         cmbTipoReserva.setItems(FXCollections.observableArrayList(
                 ReservaFamiliar.TIPO,
-                ReservaIndividual.TIPO
-        ));
-
+                ReservaIndividual.TIPO));
+        //Estable los tipos de cama de la reserva individual
         cmbTipoCama.setItems(FXCollections.observableArrayList(
                 TipoCama.INDIVIDUAL.name(),
-                TipoCama.MATRIMONIAL.name()
-        ));
-        cmbTipoReserva.setOnAction(event -> promTexCampos());
-        cmbTipoReserva.setOnAction(event -> cambiarCampos());
+                TipoCama.MATRIMONIAL.name()));
+        //Establece acciones segun el tipo de reserva seleccionada
+        cmbTipoReserva.setOnAction(event -> {
+            promTexCampos();
+            cambiarCampos();
 
+        });
+        //Valores asignados a las columnas del TableView
         colCodigo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getCodigo()));
         colTipo.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getTipo()));
         colIdHuesped.setCellValueFactory(r -> new SimpleObjectProperty<>(r.getValue().getHuesped().getId()));
@@ -117,24 +123,41 @@ public class ReservaController {
             Reserva reserva = r.getValue();
             int idHuesped = reserva.getHuesped().getId();
             int cantidad = reservasPorHuesped.getOrDefault(idHuesped, 0);
+
             return new SimpleObjectProperty<>(
-                    reserva.calcularCostoFinal(cantidad)
+                    reservaService.calcularCostoFinal(reserva, cantidad)
             );
+        });
+        //Ajusta el color de la fila de tabla según el estado de la reserva
+        colCosto.setCellFactory(column -> new TableCell<Reserva, Double>() {
+            @Override
+            protected void updateItem(Double costo, boolean empty) {
+                super.updateItem(costo, empty);
+                if (empty || costo == null) {
+                    setText(null);
+                } else {
+                    setText(String.format("$%,.0f", costo));
+                }
+            }
         });
         cargarTabla();
         ocultarCampos();
         limpiarCampos();
+        configurarColoresTabla();
     }
     // =============================================
     // CARGAR RESERVAS EN LA BASE DE DATOS
     // =============================================
+    /** <p>Obtiene las reservas de la base de datos y
+     * las carga en las listas para que aparezcan en la tabla.</p>
+     * <p>También se encarga de contar la cantidad de reservas
+     * asociadas a cada huésped para hacer cálculos.</p>*/
     private void cargarTabla() {
         try {
             listaReservas.setAll(reservaService.obtenerTodas());
             reservasPorHuesped.clear();
             for (Reserva reserva : listaReservas) {
                 int idHuesped = reserva.getHuesped().getId();
-
                 if (!reservasPorHuesped.containsKey(idHuesped)) {
                     int cantidad = reservaService.contarReservasPorHuesped(idHuesped);
                     reservasPorHuesped.put(idHuesped, cantidad);
@@ -153,6 +176,7 @@ public class ReservaController {
     // =============================================
     // MENSAJES: MÉTODO DE MENSAJES
     // =============================================
+    /** Muestra un mensaje en la pantalla */
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
         Alert alert = new Alert(tipo);
         alert.setTitle(titulo);
@@ -166,15 +190,19 @@ public class ReservaController {
     @FXML
     private void onRegistrar() {
         try {
+            //Válida que los datos ingresados en los campos sean válidos
             if (!validarCampos()) {
                 return;
             }
+            //Crea un objeto reserva y huesped
             Huesped huesped = crearHuespedDesdeFormulario();
             Reserva reserva = crearReservaDesdeFormulario(huesped);
+            //Si no se esta editando una reserva, pasa a insertar una reserva
             if (reservaEnEdicion == null) {
                 reservaService.registrarReserva(reserva);
                 mostrarAlerta(Alert.AlertType.INFORMATION,
                         "Éxito", "Reserva registrada exitosamente");
+            //En caso contrario, guarda los datos ingresados como una actualización de la reserva
             } else {
                 reservaService.actualizarReserva(reserva);
                 mostrarAlerta(Alert.AlertType.INFORMATION,
@@ -199,9 +227,11 @@ public class ReservaController {
                     "Selecciona una reserva en la tabla.");
             return;
         }
+        //Habilita que una reserva está siendo editada
         reservaEnEdicion = seleccionada;
         asignarDatosEnCampos(reservaEnEdicion);
         desactivarCamposModificacion();
+        //Modifica el botón de registro y habilita el botón de cancelación de la edición
         btnRegistrar.setText("Guardar cambios");
         btnCancelar.setDisable(false);
         btnCancelar.setVisible(true);
@@ -210,6 +240,8 @@ public class ReservaController {
     // BOTONES: MÉTODO DE MODIFICACIÓN DE RESERVA
     // AUXILIAR: ASIGNAR DATOS EN CAMPOS
     // =============================================
+    /** <p>Agrega en los campos del formulario los datos de
+     * la reserva que se esta editando</p>*/
     private void asignarDatosEnCampos(Reserva reserva) {
         //Asignar datos de huesped
         txtRut.setText(reserva.getHuesped().getRut());
@@ -235,6 +267,8 @@ public class ReservaController {
     // BOTONES: MÉTODO DE MODIFICACIÓN DE RESERVA
     // AUXILIAR: DESACTIVACIÓN DE CAMPOS
     // =============================================
+    /** Desactiva los campos del formulario que no están
+     * habilitados para ser modificados en la base de datos*/
     private void desactivarCamposModificacion() {
         tpHuesped.setDisable(true);
         tpHuesped.getContent().setDisable(true);
@@ -262,11 +296,12 @@ public class ReservaController {
                     "Selecciona una reserva en la tabla.");
             return;
         }
+        //Crea una alerta de confirmación
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
         confirmacion.setTitle("Confirmar");
         confirmacion.setHeaderText(null);
         confirmacion.setContentText("¿Eliminar la reserva seleccionada?");
-
+        //Si se selecciono OK se pasa a eliminar la reserva
         if (confirmacion.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
             try {
                 reservaService.eliminarReserva(seleccionada.getCodigo());
@@ -285,7 +320,6 @@ public class ReservaController {
     @FXML
     private void onCambiarEstado() {
         Reserva seleccionada = tableViewReserva.getSelectionModel().getSelectedItem();
-
         if (seleccionada == null) {
             mostrarAlerta(Alert.AlertType.WARNING, "Cambiar estado",
                     "Selecciona una reserva en la tabla.");
@@ -309,6 +343,14 @@ public class ReservaController {
     // BOTONES: MÉTODO DE CAMBIO DE ESTADO DE RESERVA
     // AUXILIAR: CAMBIAR AL ESTADO SIGUIENTE
     // =============================================
+    /** <p>Cambia al estado siguiente del EstadoReserva</p>
+     * <p>Los estados son los siguientes:</p>
+     * <ol>
+     *     <li>SOLICITADA</li>
+     *     <li>CONFIRMADA</li>
+     *     <li>EN_CURSO</li>
+     *     <li>FINALIZADA</li>
+     * </ol>*/
     public EstadoReserva siguenteEstado(Reserva seleccionada) {
         EstadoReserva estado = seleccionada.getEstado();
         if (estado.equals(EstadoReserva.SOLICITADA)) {
@@ -331,6 +373,10 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: MÉTODO DE VALIDACIÓN DE CAMPOS
     // =============================================
+    /** <p>Válida que los valores ingresados en los campos
+     * coincidan con su tipo correspondiente.</p>
+     * <p>Válida también que los campos no queden vacíos.</p>
+     * @return true si todos los campos están bien ingresados.*/
     private boolean validarCampos() {
         if (txtRut.getText().trim().isEmpty()) {
             mostrarAlerta(Alert.AlertType.WARNING, "Validación",
@@ -399,7 +445,6 @@ public class ReservaController {
                     "Huéspedes, habitación y camas deben ser números enteros.");
             return false;
         }
-
         if (ReservaIndividual.TIPO.equals(tipo) && cmbTipoCama.getValue() == null) {
             mostrarAlerta(Alert.AlertType.WARNING, "Validación",
                     "Selecciona un tipo de cama.");
@@ -410,6 +455,7 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: MÉTODO PARA OCULTAR TIPOS DE RESERVA
     // =============================================
+    /** Oculta los campos del formulario asociados al tipo de reserva*/
     private void ocultarCampos() {
         tpReservaFamiliar.setVisible(false);
         tpReservaFamiliar.setManaged(false);
@@ -419,6 +465,7 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: CREA UN OBJETO HUÉSPED
     // =============================================
+    /** @return un objeto huésped con los datos del formulario*/
     private Huesped crearHuespedDesdeFormulario() {
         return new Huesped(
                 txtRut.getText().trim(),
@@ -430,6 +477,7 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: CREA UN OBJETO RESERVA
     // =============================================
+    /** @return un objeto reserva con los datos del formulario*/
     private Reserva crearReservaDesdeFormulario(Huesped huesped) {
         String tipo = cmbTipoReserva.getValue();
         String codigo = txtCodigo.getText().trim();
@@ -457,6 +505,8 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: LIMPIEZA DE CAMPOS
     // =============================================
+    /** Limpia todos los campos del formulario y deselecciona
+     * los campos especiales*/
     private void limpiarCampos() {
         //Activación de campos
         activarCampos();
@@ -489,20 +539,27 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: PROMPTEXT SEGUN TIPO RESERVA
     // =============================================
-    private void promTexCampos(){
+    /** Establece un PrompText en los campos de cantidad de camas y
+     * cantidad de huéspedes según el tipo de reserva que se hayá seleccionado.*/
+    private void promTexCampos() {
         String tipo = cmbTipoReserva.getValue();
-        if (tipo == null) {return;}
+        if (tipo == null) {
+            return;
+        }
         if (ReservaIndividual.TIPO.equals(tipo)) {
-            txtCantidadHuespedes.setPromptText("1 o 2 Huespedes");
-            txtCantidadCamas.setPromptText("1 o 2 Camas");
-        } else if(ReservaFamiliar.TIPO.equals(tipo)) {
-            txtCantidadHuespedes.setPromptText("2 o 5 Huespedes");
-            txtCantidadCamas.setPromptText("2 o 4 Camas");
+            txtCantidadHuespedes.setPromptText("1 o 2 huéspedes");
+            txtCantidadCamas.setPromptText("1 o 2 camas");
+        } else if (ReservaFamiliar.TIPO.equals(tipo)) {
+            txtCantidadHuespedes.setPromptText("2 a 5 huéspedes");
+            txtCantidadCamas.setPromptText("2 a 4 camas");
         }
     }
     // =============================================
     // AUXILIAR: CAMBIO DE CAMPOS SEGUN TIPO RESERVA
     // =============================================
+    /** Habilita o deshabilita los campos de los tipos de reserva
+     * según el tipo que se haya seleccionado, en caso no seleccionar
+     * ninguno, ambos campos permanecen deshabilitados*/
     private void cambiarCampos() {
         String tipo = cmbTipoReserva.getValue();
         if (tipo == null) {
@@ -524,6 +581,8 @@ public class ReservaController {
     // =============================================
     // AUXILIAR: ACTIVACIÓN DE CAMPOS
     // =============================================
+    /** Activa los campos que son desactivados previamente
+     * en la modificación de una reserva.*/
     private void activarCampos() {
         tpHuesped.setDisable(false);
         tpHuesped.getContent().setDisable(false);
@@ -531,5 +590,40 @@ public class ReservaController {
         txtCodigo.setDisable(false);
         dtFechaSalida.setDisable(false);
         dtFechaIngreso.setDisable(false);
+    }
+    // =============================================
+    // AUXILIAR: CAMBIAR COLORES DE ESTADO EN TABLA
+    // =============================================
+    /** Cambia los colores de la filas de la tabla de la vista
+     * según el estado de la reserva, cambia automáticamente de color cuando
+     * se cambia el estado de una reserva.*/
+    private void configurarColoresTabla() {
+        tableViewReserva.setRowFactory(tv -> new TableRow<>() {
+            @Override
+            protected void updateItem(Reserva reserva, boolean empty) {
+                super.updateItem(reserva, empty);
+                if (empty || reserva == null) {
+                    setStyle("");
+                    return;
+                }
+                switch (reserva.getEstado()) {
+                    case SOLICITADA:
+                        setStyle("-fx-background-color: #FFF3CD;");
+                        break;
+                    case CONFIRMADA:
+                        setStyle("-fx-background-color: #D1E7DD;");
+                        break;
+                    case EN_CURSO:
+                        setStyle("-fx-background-color: #CFE2FF;");
+                        break;
+                    case FINALIZADA:
+                        setStyle("-fx-background-color: #E2E3E5;");
+                        break;
+                    default:
+                        setStyle("");
+                        break;
+                }
+            }
+        });
     }
 }

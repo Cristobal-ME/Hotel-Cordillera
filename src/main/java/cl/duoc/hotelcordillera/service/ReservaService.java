@@ -107,12 +107,12 @@ public class ReservaService {
     private void validarLimiteReservas(Reserva reserva, Connection conexion) {
         int limite;
         String tipo;
-        if (reserva instanceof ReservaIndividual) {
+        if (reserva instanceof ReservaIndividual ri) {
             limite = 10;
-            tipo = "INDIVIDUAL";
-        } else if (reserva instanceof ReservaFamiliar) {
+            tipo = ri.getTipo();
+        } else if (reserva instanceof ReservaFamiliar rf) {
             limite = 5;
-            tipo = "FAMILIAR";
+            tipo = rf.getTipo();
         } else {
             throw new IllegalArgumentException(
                     "Tipo de reserva no válido"
@@ -142,6 +142,9 @@ public class ReservaService {
             throws PersistenciaException {
 
         return reservaDAO.contarReservasPorHuesped(idHuesped);
+    }
+    public double calcularCostoFinal(Reserva reserva, int cantidadReservas) {
+        return reserva.calcularCostoFinal(cantidadReservas);
     }
     // ===============================================
     // VALIDACIÓN GENERAL

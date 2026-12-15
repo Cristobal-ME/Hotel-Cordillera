@@ -35,7 +35,7 @@
         </font>
     </Label>
 
-    <HBox spacing="15.0">
+    <HBox spacing="15.0" VBox.vgrow="ALWAYS">
 
         <VBox spacing="12.0">
 
@@ -145,24 +145,20 @@
 
         </VBox>
 
-        <VBox spacing="10.0">
+        <VBox spacing="10.0" HBox.hgrow="ALWAYS">
 
-            <TableView fx:id="tableViewReserva">
-
+            <TableView fx:id="tableViewReserva" VBox.vgrow="ALWAYS">
                 <columns>
-
-                    <TableColumn text="Codigo" fx:id="colCodigo"/>
+                    <TableColumn text="Código" fx:id="colCodigo"/>
                     <TableColumn text="Tipo" fx:id="colTipo"/>
                     <TableColumn text="ID huésped" fx:id="colIdHuesped"/>
                     <TableColumn text="Ingreso" fx:id="colIngreso"/>
                     <TableColumn text="Salida" fx:id="colSalida"/>
-                    <TableColumn text="N° Habitacion" fx:id="colNhabitacion" prefWidth="100"/>
-                    <TableColumn text="N° Huespedes" fx:id="colNhuespedes" prefWidth="100"/>
+                    <TableColumn text="N° Habitación" fx:id="colNhabitacion"/>
+                    <TableColumn text="N° Huéspedes" fx:id="colNhuespedes"/>
                     <TableColumn text="Estado" fx:id="colEstado"/>
                     <TableColumn text="Costo" fx:id="colCosto"/>
-
                 </columns>
-
             </TableView>
 
             <HBox spacing="15.0" fx:id="seccionBotones">

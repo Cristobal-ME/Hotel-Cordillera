@@ -75,7 +75,7 @@ public class ReservaDAOImpl implements ReservaDAO {
             SELECT COUNT(*)
             FROM reserva
             WHERE id_huesped = ?
-            AND tipo_reserva = ?
+            AND (SELECT id_tipo FROM tipo_reserva WHERE descripcion = ?)
             AND estado <> 'FINALIZADA'
             """;
     private static final String SQL_CONTAR_RESERVAS_POR_HUESPED =
@@ -273,6 +273,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                 }
             }
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new PersistenciaException(
                     "Error al contar las reservas activas del huésped", e
             );
@@ -302,6 +303,7 @@ public class ReservaDAOImpl implements ReservaDAO {
                 }
             }
         } catch (SQLException e) {
+            e.printStackTrace();
             throw new PersistenciaException(
                     "Error al contar las reservas del huésped", e
             );
