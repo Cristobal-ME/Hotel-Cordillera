@@ -8,9 +8,7 @@ public class ReservaIndividual extends Reserva{
     // ===============================================
     public static final String TIPO = "Individual";
     public static final double COSTO_BASE = 45000;
-
     private TipoCama tipoCama;
-
     // ===============================================
     // CONSTRUCTOR
     // ===============================================
@@ -19,7 +17,6 @@ public class ReservaIndividual extends Reserva{
         super(codigo, huesped, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
         setTipoCama(tipoCama);
     }
-
     // ===============================================
     // GETTERS
     // ===============================================
@@ -36,7 +33,6 @@ public class ReservaIndividual extends Reserva{
         }
         this.tipoCama = tipoCama;
     }
-
     // ===============================================
     // MÉTODOS DE CALCULO
     // ===============================================

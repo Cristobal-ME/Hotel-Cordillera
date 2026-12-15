@@ -24,11 +24,15 @@ public interface HuespedDAO {
 
     /**
      * Elimina un huesped, mediante su id asociado
-     * en la base de datos
+     * en la base de datos y una conexión para una transacción
      * @throws PersistenciaException Si no es posible eliminar
      * el huesped de la base de datos
      */
     void eliminarHuesped(Connection conn, int id) throws PersistenciaException;
 
+    /** Obtiene un huésped de la base de datos mediante
+     * su RUT asociado
+     * @throws PersistenciaException Si no fue posible obtener el huésped
+     * de la base de datos con su RUT*/
     Huesped obtenerPorRut(String rut, Connection conexion) throws PersistenciaException;
 }

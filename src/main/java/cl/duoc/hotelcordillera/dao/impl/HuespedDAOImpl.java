@@ -33,10 +33,12 @@ public class HuespedDAOImpl implements HuespedDAO {
     /** Busca un huesped por su rut */
     private static final   String SQL_OBTENER_HUESPED_POR_RUT =
             "SELECT * FROM huesped WHERE rut = ?";
+    // =========================================================================
+    //                                                           MÉTODOS SQL
+    // =========================================================================
     // =============================================
-    // METODOS SQL
+    // MÉTODO DE CONEXIÓN A LA BASE DE DATOS
     // =============================================
-    // Metodo de conexion a la base de datos
     private Connection conectar(){
         try {
             return ConexionBD.getConnection();
@@ -44,7 +46,9 @@ public class HuespedDAOImpl implements HuespedDAO {
             throw new PersistenciaException("No fue posible conectarse a la base de datos", e);
         }
     }
-    // Metodo de busqueda
+    // =============================================
+    // MÉTODO PARA OBTENER UN HUÉSPED POR ID
+    // =============================================
     @Override
     public Huesped obtenerPorID(int id) throws PersistenciaException {
         Huesped huesped = null;
@@ -68,7 +72,9 @@ public class HuespedDAOImpl implements HuespedDAO {
         }
         return huesped;
     }
-
+    // =============================================
+    // MÉTODO PARA INSERTAR UN HUÉSPED
+    // =============================================
     @Override
     public int insertarHuesped(Huesped huesped, Connection conexion) throws PersistenciaException {
         try (PreparedStatement ps = conexion.prepareStatement(SQL_INSERTAR_HUESPED, PreparedStatement.RETURN_GENERATED_KEYS)) {
@@ -89,6 +95,9 @@ public class HuespedDAOImpl implements HuespedDAO {
             throw new PersistenciaException("No fue posible insertar el huesped en la base de datos", e);
         }
     }
+    // =============================================
+    // MÉTODO PARA ELIMINAR UN HUÉSPED
+    // =============================================
     @Override
     public void eliminarHuesped(Connection conn, int id) throws PersistenciaException {
         try (PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_HUESPED)) {
@@ -104,7 +113,9 @@ public class HuespedDAOImpl implements HuespedDAO {
             throw new PersistenciaException("No fue posible eliminar el huésped", e);
         }
     }
-
+    // =============================================
+    // MÉTODO PARA OBTENER UN HUÉSPED POR SU RUT
+    // =============================================
     @Override
     public Huesped obtenerPorRut(String rut, Connection conexion) throws PersistenciaException {
         try (PreparedStatement ps = conexion.prepareStatement(SQL_OBTENER_HUESPED_POR_RUT)) {

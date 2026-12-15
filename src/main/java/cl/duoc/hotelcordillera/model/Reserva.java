@@ -64,7 +64,6 @@ public abstract class Reserva {
 
         this.estado = estado;
     }
-
     public void setFechaIngreso (LocalDate fechaIngreso) {
         if (fechaIngreso == null) {
             throw new IllegalArgumentException("Se debe ingresar una fecha de ingreso");
@@ -111,7 +110,6 @@ public abstract class Reserva {
         if (nuevoEstado == null) {
             throw new IllegalArgumentException("El estado no puede estar vacío");
         }
-
         switch (this.estado) {
             case SOLICITADA -> {
                 if (nuevoEstado != EstadoReserva.CONFIRMADA) {
@@ -132,7 +130,6 @@ public abstract class Reserva {
                 throw new IllegalArgumentException("Una reserva finalizada no puede cambiar de estado");
             }
         }
-
         this.estado = nuevoEstado;
     }
     /**
@@ -145,6 +142,8 @@ public abstract class Reserva {
         return (int) noches;
     }
 
+    /** Calcula el costo total de una reserva y añade un descuento del 10%
+     * a todas las reservas de un huésped que tenga 3 o más.*/
     public double calcularCostoFinal(int cantidadReservas) {
         double costoBase = calcularCostoReserva();
 

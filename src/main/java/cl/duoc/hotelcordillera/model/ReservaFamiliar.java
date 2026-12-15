@@ -8,9 +8,7 @@ public class ReservaFamiliar extends Reserva implements Ampliable{
     // ===============================================
     public static final String TIPO = "Familiar";
     public static final double COSTO_BASE = 75000;
-
     private boolean camaAdicional;
-
     // ===============================================
     // CONSTRUCTOR
     // ===============================================
@@ -19,7 +17,6 @@ public class ReservaFamiliar extends Reserva implements Ampliable{
         super(codigo, huesped, fechaIngreso, fechaSalida, cantidadHuesped, numeroHabitacion, cantidadCamas);
         this.camaAdicional = camaAdicional;
     }
-
     // ===============================================
     // SETTERS
     // ===============================================
