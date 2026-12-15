@@ -15,6 +15,7 @@ public class HuespedDAOImpl implements HuespedDAO {
     // =============================================
     // INSTRUCCIONES SQL
     // =============================================
+    /** Busca un huésped en la base de datos por su id asignado*/
     private static final String SQL_OBTENER_HUESPED_POR_ID =
             """
             SELECT h.id_huesped, h.rut, h.nombre_completo, 
@@ -22,14 +23,14 @@ public class HuespedDAOImpl implements HuespedDAO {
             FROM huesped h 
             WHERE h.id_huesped = ?
             """;
+    /** Inserta un huesped en la base de datos */
     private static final String SQL_INSERTAR_HUESPED =
             "INSERT INTO huesped (rut, nombre_completo, telefono, correo) "
             +"VALUES (?, ?, ?, ?)";
-    private static final String SQL_ACTUALIZAR_HUESPED =
-            "UPDATE huesped SET telefono = ?, correo = ? "
-            +"WHERE id = ?";
+    /** Elimina un huesped de la base de datos*/
     private static final String SQL_ELIMINAR_HUESPED =
-            "DELETE FROM huesped WHERE id = ?";
+            "DELETE FROM huesped WHERE id_huesped = ?";
+    /** Busca un huesped por su rut */
     private static final   String SQL_OBTENER_HUESPED_POR_RUT =
             "SELECT * FROM huesped WHERE rut = ?";
     // =============================================
@@ -88,36 +89,19 @@ public class HuespedDAOImpl implements HuespedDAO {
             throw new PersistenciaException("No fue posible insertar el huesped en la base de datos", e);
         }
     }
-
     @Override
-    public void actualizarDatosHuesped(Huesped huesped) throws PersistenciaException {
-        int filasModificadas;
-        try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_ACTUALIZAR_HUESPED)) {
-            ps.setString(1, huesped.getTelefono());
-            ps.setString(2, huesped.getCorreo());
-            ps.setInt(3, huesped.getId());
-            filasModificadas = ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible modificar los datos del huesped", e);
-        }
-        if (filasModificadas == 0) {
-            throw new PersistenciaException("No fue posible modificar los datos del huesped: No existe en la base de datos");
-        }
-    }
-
-    @Override
-    public void eliminarHuesped(int id) throws PersistenciaException {
-        int filasEliminadas;
-        try (Connection conn = conectar();
-        PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_HUESPED)) {
+    public void eliminarHuesped(Connection conn, int id) throws PersistenciaException {
+        try (PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_HUESPED)) {
             ps.setInt(1, id);
-            filasEliminadas = ps.executeUpdate();
+            int filasEliminadas = ps.executeUpdate();
+            if (filasEliminadas == 0) {
+                throw new PersistenciaException(
+                        "No se encontró el huésped en la base de datos"
+                );
+            }
         } catch (SQLException e) {
-            throw new PersistenciaException("No fue posible eliminar el huesped de la base de datos", e);
-        }
-        if (filasEliminadas == 0) {
-            throw new PersistenciaException("No fue posible eliminar el huesped: No existe en la base de datos");
+            e.printStackTrace();
+            throw new PersistenciaException("No fue posible eliminar el huésped", e);
         }
     }
 

@@ -75,11 +75,38 @@ public class ReservaService {
         validarReserva(reserva);
         reservaDAO.actualizarReserva(reserva);
     }
-    public void eliminarReserva(String codigo) {
-        if (codigo == null) {
-            throw new IllegalArgumentException("El codigo de la reserva no es válido");
+    public void eliminarReserva(String codigo) throws PersistenciaException {
+        if (codigo == null || codigo.isBlank()) {
+            throw new IllegalArgumentException("El código de la reserva no es válido");
         }
-        reservaDAO.eliminarReserva(codigo);
+        try (Connection conn = ConexionBD.getConnection()) {
+            // Desactivar autocommit
+            conn.setAutoCommit(false);
+            try {
+                // Obtener la reserva antes de eliminarla
+                Reserva reserva = reservaDAO.obtenerPorCodigo(codigo);
+                int idHuesped = reserva.getHuesped().getId();
+                // Eliminar la reserva
+                reservaDAO.eliminarReserva(conn, codigo);
+                // Contar las reservas restantes del huésped
+                int cantidadReservas = reservaDAO.contarReservasPorHuesped(conn, idHuesped);
+                // Si no tiene reservas, eliminar al huésped
+                if (cantidadReservas == 0) {
+                    huespedDAO.eliminarHuesped(conn, idHuesped);
+                }
+                // Confirmar transacción
+                conn.commit();
+            } catch (Exception e) {
+                // Revertir operaciones si algo falla
+                conn.rollback();
+                if (e instanceof PersistenciaException pe) {
+                    throw pe;
+                }
+                throw new PersistenciaException("Error al eliminar la reserva", e);
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error en la transacción de eliminación", e);
+        }
     }
     public void actualizarEstadoReserva(String codigo, EstadoReserva estado) {
         Reserva reserva = reservaDAO.obtenerPorCodigo(codigo);

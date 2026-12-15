@@ -39,7 +39,7 @@ public interface ReservaDAO {
      * @throws PersistenciaException Si no es posible eliminar
      * la reserva de la base de datos
      */
-    void eliminarReserva(String codigo) throws PersistenciaException;
+    void eliminarReserva(Connection conn, String codigo) throws PersistenciaException;
 
     Reserva obtenerPorCodigo (String codigo) throws PersistenciaException;
 
@@ -51,4 +51,5 @@ public interface ReservaDAO {
     int contarReservasActivasPorTipo(int idHuesped, String tipoReserva, Connection conexion) throws PersistenciaException;
 
     int contarReservasPorHuesped(int idHuesped) throws PersistenciaException;
+    int contarReservasPorHuesped(Connection conn, int idHuesped) throws PersistenciaException;
 }

@@ -175,17 +175,17 @@ public class ReservaDAOImpl implements ReservaDAO {
 
     // Metodo de eliminacion
     @Override
-    public void eliminarReserva(String codigo) throws PersistenciaException {
-        int filasEliminadas;
-        try (Connection conn = conectar();
-             PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_RESERVA)) {
+    public void eliminarReserva(Connection conn, String codigo) throws PersistenciaException {
+        try (PreparedStatement ps = conn.prepareStatement(SQL_ELIMINAR_RESERVA)) {
             ps.setString(1, codigo);
-            filasEliminadas = ps.executeUpdate();
+            int filasEliminadas = ps.executeUpdate();
+            if (filasEliminadas == 0) {
+                throw new PersistenciaException(
+                        "No se encontró la reserva con el código indicado"
+                );
+            }
         } catch (SQLException e) {
             throw new PersistenciaException("No fue posible eliminar la reserva", e);
-        }
-        if (filasEliminadas == 0) {
-            throw new PersistenciaException("No fue posible eliminar la reserva: No existe en la base de datos");
         }
     }
     // Metodo para buscar reserva
@@ -273,14 +273,28 @@ public class ReservaDAOImpl implements ReservaDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
             throw new PersistenciaException(
                     "Error al contar las reservas activas del huésped", e
             );
         }
         return 0;
     }
+    @Override
+    public int contarReservasPorHuesped(Connection conn, int idHuesped)
+            throws PersistenciaException {
+        try (PreparedStatement ps = conn.prepareStatement(SQL_CONTAR_RESERVAS_POR_HUESPED)) {
+            ps.setInt(1, idHuesped);
 
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error al contar las reservas del huésped", e);
+        }
+        return 0;
+    }
 
     // Metodo Auxiliar
     private void asignarDatosReserva(PreparedStatement ps, int posicion, Reserva reserva) throws SQLException {

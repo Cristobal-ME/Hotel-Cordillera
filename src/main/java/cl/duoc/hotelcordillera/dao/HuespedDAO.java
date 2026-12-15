@@ -23,20 +23,12 @@ public interface HuespedDAO {
     int insertarHuesped(Huesped huesped, Connection conexion) throws PersistenciaException;
 
     /**
-     * Actualiza un huesped, obteniendo los datos modificados
-     * para actualizarlo en la base de datos
-     * @throws PersistenciaException Si no es posible actualizar
-     * los datos del huesped en la base de datos
-     */
-    void actualizarDatosHuesped(Huesped huesped) throws PersistenciaException;
-
-    /**
      * Elimina un huesped, mediante su id asociado
      * en la base de datos
      * @throws PersistenciaException Si no es posible eliminar
      * el huesped de la base de datos
      */
-    void eliminarHuesped(int id) throws PersistenciaException;
+    void eliminarHuesped(Connection conn, int id) throws PersistenciaException;
 
     Huesped obtenerPorRut(String rut, Connection conexion) throws PersistenciaException;
 }
